@@ -65,8 +65,10 @@ export interface SourceMetadata {
 export interface TranscribeRequest {
     url: string;
     engine: EngineId;
-    /** ISO 639-1 preferred transcript language, or null for provider default. */
-    lang: string | null;
+    /** Caption languages to try, best first. Used by Supadata. */
+    langs: string[];
+    /** Language spoken in a recording, or null to detect it. Used by AssemblyAI. */
+    spokenLang: string | null;
     mode: SupadataMode;
     /** Ask AssemblyAI for speaker diarization. Ignored by Supadata. */
     diarize: boolean;

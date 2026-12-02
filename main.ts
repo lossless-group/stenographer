@@ -1,4 +1,4 @@
-import { Editor, Notice, Plugin } from 'obsidian';
+import { Notice, Plugin, type Editor } from 'obsidian';
 import { StenographerModal } from './src/modals/StenographerModal';
 import { StenographerSettingTab } from './src/settings/settings-tab';
 import { DEFAULT_SETTINGS, type StenographerSettings } from './src/settings/settings';
@@ -13,19 +13,21 @@ export default class StenographerPlugin extends Plugin {
     async onload(): Promise<void> {
         await this.loadSettings();
 
-        const ribbonIconEl = this.addRibbonIcon(
+        this.addRibbonIcon(
             'captions',
             'Generate transcript from URL',
             () => { this.openModal(null); },
         );
-        ribbonIconEl.addClass('stenographer-ribbon-icon');
 
         this.addSettingTab(new StenographerSettingTab(this.app, this));
         this.registerCommands();
     }
 
     async loadSettings(): Promise<void> {
-        this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+        this.settings = {
+            ...DEFAULT_SETTINGS,
+            ...((await this.loadData()) as Partial<StenographerSettings> | null),
+        };
     }
 
     async saveSettings(): Promise<void> {
@@ -67,10 +69,5 @@ export default class StenographerPlugin extends Plugin {
             prefillUrl,
             this.app.workspace.getActiveFile(),
         ).open();
-    }
-
-    async onunload(): Promise<void> {
-        // Nothing persistent to tear down — every job is awaited inside its
-        // own command invocation.
     }
 }

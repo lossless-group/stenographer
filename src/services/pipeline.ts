@@ -5,7 +5,7 @@
 // orchestration here means the modal never touches an API and the services
 // never touch the vault.
 
-import { Notice, TFile, normalizePath, type App } from 'obsidian';
+import { Notice, normalizePath, type App, type TFile } from 'obsidian';
 import {
     StenographerError,
     type EngineId,
@@ -17,6 +17,7 @@ import type { StenographerSettings } from '../settings/settings';
 import { formatFrontmatter } from '../utils/yamlFrontmatter';
 import { slugifyTitle, todayPrefix, uniquePath } from '../utils/filename';
 import { chooseEngine, detectPlatform, normalizeUrl, sourceUrlFieldName } from '../utils/urls';
+import { languageName, pickLanguage } from '../utils/languages';
 import { renderTranscriptBlock } from '../transcript/lfm';
 import * as supadata from './supadataService';
 import * as assemblyai from './assemblyAiService';
@@ -73,7 +74,7 @@ export async function runTranscription(
         report('writing note…');
         const file = await writeNote(app, settings, url, metadata, transcript);
 
-        if (settings.linkBackFromActiveNote && activeFile !== null && activeFile.path !== file.path) {
+        if (settings.linkBackFromActiveNote && activeFile?.extension === 'md' && activeFile.path !== file.path) {
             await appendBackLink(app, activeFile, file, url);
         }
 
@@ -87,11 +88,27 @@ export async function runTranscription(
             `Stenographer: ${file.basename} — ${lineCount > 0 ? `${lineCount} timed segments` : 'untimed transcript'} via ${transcript.engine}.`,
         );
 
+        warnIfUnexpectedLanguage(request, transcript);
+
         return { file, metadata, transcript };
     } catch (error) {
         progress.hide();
         throw error;
     }
+}
+
+/** Say so when captions came back in a language nobody asked for. */
+function warnIfUnexpectedLanguage(request: TranscribeRequest, transcript: TranscriptResult): void {
+    if (transcript.engine !== 'supadata' || request.mode === 'generate') return;
+    if (transcript.lang === null || pickLanguage(request.langs, [transcript.lang]) !== null) return;
+
+    const others = transcript.availableLangs.filter(code => code !== transcript.lang);
+    const listed = others.length > 0 ? ` Also available: ${others.join(', ')}.` : '';
+    new Notice(
+        `Stenographer: this transcript is in ${languageName(transcript.lang)}. ` +
+        `No captions were found in ${request.langs.map(languageName).join(' or ')}.${listed}`,
+        15000,
+    );
 }
 
 /** Resolve the engine and delegate. */
@@ -115,14 +132,14 @@ async function fetchTranscript(
         }
         return assemblyai.transcribe(url, settings.assemblyAiApiKey, {
             diarize: request.diarize,
-            lang: request.lang,
+            lang: request.spokenLang,
             timeoutMs,
             onProgress: report,
         });
     }
 
     return supadata.fetchTranscript(url, settings.supadataApiKey, {
-        lang: request.lang,
+        langs: request.langs,
         mode: request.mode,
         timeoutMs,
         onProgress: report,
@@ -175,7 +192,7 @@ async function writeNote(
     const basename = s.datePrefixFilenames ? `${todayPrefix()} ${stem}` : stem;
 
     await ensureFolder(app, s.transcriptFolder);
-    const path = uniquePath(app.vault, s.transcriptFolder, basename);
+    const path = await uniquePath(app.vault, s.transcriptFolder, basename);
 
     return app.vault.create(path, `${sections.join('\n\n')}\n`);
 }
@@ -225,11 +242,11 @@ async function appendBackLink(
     sourceUrl: string,
 ): Promise<void> {
     const line = `- Transcript: [[${transcriptFile.basename}]] — source: ${sourceUrl}`;
-    const existing = await app.vault.read(activeFile);
-    if (existing.includes(`[[${transcriptFile.basename}]]`)) return;
-
-    const separator = existing.endsWith('\n') ? '' : '\n';
-    await app.vault.modify(activeFile, `${existing}${separator}${line}\n`);
+    await app.vault.process(activeFile, existing => {
+        if (existing.includes(`[[${transcriptFile.basename}]]`)) return existing;
+        const separator = existing.endsWith('\n') ? '' : '\n';
+        return `${existing}${separator}${line}\n`;
+    });
 }
 
 /** Resolve which engine a request should use, given settings and URL shape. */

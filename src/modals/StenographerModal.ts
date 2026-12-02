@@ -1,9 +1,10 @@
 // stenographer/src/modals/StenographerModal.ts
 
-import { Modal, Notice, Setting, type App, type TFile } from 'obsidian';
+import { Modal, Notice, Setting, getLanguage, type App, type TFile } from 'obsidian';
 import type StenographerPlugin from '../../main';
 import type { EngineId, SupadataMode, TranscribeRequest } from '../types/stenographer';
 import { detectPlatform, isProbablyUrl } from '../utils/urls';
+import { languageName, preferredLanguages } from '../utils/languages';
 import { resolveEngine, runTranscription } from '../services/pipeline';
 
 /**
@@ -35,15 +36,14 @@ export class StenographerModal extends Modal {
     onOpen(): void {
         const { contentEl } = this;
         contentEl.empty();
-        contentEl.addClass('stenographer-modal');
-
-        contentEl.createEl('h2', { text: 'Transcribe a link' });
+        this.modalEl.addClass('stenographer-modal');
+        this.setTitle('Transcribe a link');
 
         new Setting(contentEl)
             .setName('URL')
             .setDesc('A YouTube, TikTok, Instagram, X, or Facebook link — or a direct audio file URL.')
             .addText(text => {
-                text.setPlaceholder('https://www.youtube.com/watch?v=…')
+                text.setPlaceholder('Paste a link')
                     .setValue(this.url)
                     .onChange(value => {
                         this.url = value;
@@ -52,6 +52,7 @@ export class StenographerModal extends Modal {
                 text.inputEl.addClass('stenographer-url-input');
                 // Enter submits — the common case is paste-and-go.
                 text.inputEl.addEventListener('keydown', (event: KeyboardEvent) => {
+                    if (event.isComposing) return;
                     if (event.key === 'Enter') {
                         event.preventDefault();
                         void this.submit();
@@ -63,9 +64,9 @@ export class StenographerModal extends Modal {
         new Setting(contentEl)
             .setName('Engine')
             .addDropdown(dropdown => dropdown
-                .addOption('auto', 'auto — route by link type')
-                .addOption('supadata', 'Supadata (platform links)')
-                .addOption('assemblyai', 'AssemblyAI (direct audio, speakers)')
+                .addOption('auto', 'Choose by link type')
+                .addOption('supadata', 'Supadata (video pages)')
+                .addOption('assemblyai', 'AssemblyAI (audio files, with speakers)')
                 .setValue(this.engine)
                 .onChange(value => {
                     this.engine = value as 'auto' | EngineId;
@@ -76,21 +77,23 @@ export class StenographerModal extends Modal {
             .setName('Mode')
             .setDesc('Supadata only: reuse existing captions, or generate a fresh transcript.')
             .addDropdown(dropdown => dropdown
-                .addOption('auto', 'auto')
-                .addOption('native', 'native — existing captions only')
-                .addOption('generate', 'generate — always transcribe')
+                .addOption('auto', 'Captions if there are any, otherwise transcribe')
+                .addOption('native', 'Existing captions only')
+                .addOption('generate', 'Always transcribe')
                 .setValue(this.mode)
                 .onChange(value => { this.mode = value as SupadataMode; }));
 
         new Setting(contentEl)
             .setName('Language')
-            .setDesc('ISO 639-1 code. Empty uses the provider default.')
+            .setDesc(
+                `Codes to try in order, such as "es, en". Empty uses ${languageName(getLanguage())}, the language Obsidian is set to.`,
+            )
             .addText(text => text
-                .setPlaceholder('en')
+                .setPlaceholder(getLanguage())
                 .setValue(this.lang)
                 .onChange(value => { this.lang = value.trim(); }));
 
-        this.routingEl = contentEl.createEl('div');
+        this.routingEl = contentEl.createDiv();
         this.routingEl.addClass('stenographer-routing-note');
         this.updateRouting();
 
@@ -163,7 +166,12 @@ export class StenographerModal extends Modal {
         const request: TranscribeRequest = {
             url,
             engine,
-            lang: this.lang === '' ? null : this.lang,
+            langs: preferredLanguages(this.lang, getLanguage()),
+            // Only a language chosen for this one run says what's spoken in it;
+            // the saved setting is a reading preference.
+            spokenLang: /^[a-z]{2,3}([-_]\w+)?$/i.test(this.lang) && this.lang !== this.plugin.settings.defaultLang
+                ? this.lang.toLowerCase()
+                : null,
             mode: this.mode,
             diarize: this.plugin.settings.diarize,
         };

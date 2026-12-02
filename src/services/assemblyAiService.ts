@@ -13,6 +13,7 @@
 // contradicts it and the raw form is what the service accepts.)
 
 import { requestUrl } from 'obsidian';
+import { parseJson } from '../utils/json';
 import {
     StenographerError,
     type TranscriptResult,
@@ -82,7 +83,9 @@ export async function transcribe(
 ): Promise<TranscriptResult> {
     const body: Record<string, unknown> = { audio_url: audioUrl };
     if (options.diarize) body.speaker_labels = true;
+    // Without one of these, AssemblyAI assumes the recording is in English.
     if (options.lang !== null) body.language_code = options.lang;
+    else body.language_detection = true;
 
     const submission = await requestUrl({
         url: `${BASE_URL}/transcript`,
@@ -93,10 +96,10 @@ export async function transcribe(
     });
 
     if (submission.status < 200 || submission.status >= 300) {
-        raiseForStatus(submission.status, submission.json);
+        raiseForStatus(submission.status, parseJson(submission.text));
     }
 
-    const submitted = (submission.json ?? {}) as Record<string, unknown>;
+    const submitted = (parseJson(submission.text) ?? {}) as Record<string, unknown>;
     const id = asString(submitted.id);
     if (id === null) {
         throw new StenographerError(
@@ -117,7 +120,7 @@ async function pollJob(
     let elapsedSeconds = 0;
 
     while (Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
+        await new Promise(resolve => window.setTimeout(resolve, POLL_INTERVAL_MS));
         elapsedSeconds += POLL_INTERVAL_MS / 1000;
 
         const response = await requestUrl({
@@ -128,10 +131,10 @@ async function pollJob(
         });
 
         if (response.status < 200 || response.status >= 300) {
-            raiseForStatus(response.status, response.json);
+            raiseForStatus(response.status, parseJson(response.text));
         }
 
-        const data = (response.json ?? {}) as Record<string, unknown>;
+        const data = (parseJson(response.text) ?? {}) as Record<string, unknown>;
         const status = asString(data.status);
 
         if (status === 'completed') return toResult(data);

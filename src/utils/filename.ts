@@ -37,11 +37,17 @@ export function joinVaultPath(folder: string, basename: string): string {
  * Resolve collisions by appending ` 2`, ` 3`, … — Obsidian's own convention
  * for duplicate note names. Never overwrites: a transcript can represent
  * minutes of paid API time, and silently clobbering one is unrecoverable.
+ *
+ * The filesystem is checked as well as Obsidian's index, because the index
+ * doesn't reliably list what's inside a symlinked folder.
  */
-export function uniquePath(vault: Vault, folder: string, basename: string): string {
+export async function uniquePath(vault: Vault, folder: string, basename: string): Promise<string> {
     let candidate = joinVaultPath(folder, basename);
     let counter = 2;
-    while (vault.getAbstractFileByPath(candidate) !== null) {
+    while (
+        vault.getAbstractFileByPath(candidate) !== null ||
+        await vault.adapter.exists(candidate)
+    ) {
         candidate = joinVaultPath(folder, `${basename} ${counter}`);
         counter += 1;
     }

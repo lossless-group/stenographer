@@ -44,7 +44,7 @@ function formatEntry(key: string, value: unknown): string {
         return `${key}:\n${nested}`;
     }
 
-    return `${key}: "${escapeScalar(String(value))}"`;
+    return `${key}: "${escapeScalar(typeof value === 'string' ? value : JSON.stringify(value))}"`;
 }
 
 function escapeScalar(value: string): string {

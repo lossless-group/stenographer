@@ -9,7 +9,7 @@
 
 import type { TranscriptResult, TranscriptSegment } from '../types/stenographer';
 
-/** `[HH:MM:SS]`, or `[MM:SS]` under an hour — both trigger LFM timestamp linking. */
+/** `[HH:MM:SS]`, or `[MM:SS]` under an hour. LFM's planned `:::transcript` support will read both. */
 export function formatTimestamp(ms: number): string {
     const totalSeconds = Math.max(0, Math.floor(ms / 1000));
     const hours = Math.floor(totalSeconds / 3600);

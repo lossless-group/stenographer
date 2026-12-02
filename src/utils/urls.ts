@@ -138,7 +138,7 @@ export function chooseEngine(
 export function firstUrlIn(text: string): string | null {
     // Handles bare URLs, markdown links, and angle-bracket autolinks by simply
     // grabbing the first http(s) run and trimming trailing markdown punctuation.
-    const match = /https?:\/\/[^\s<>()\[\]"']+/i.exec(text);
+    const match = /https?:\/\/[^\s<>()[\]"']+/i.exec(text);
     if (!match) return null;
     return match[0].replace(/[.,;:!?]+$/, '');
 }

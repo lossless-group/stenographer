@@ -3,7 +3,8 @@
    whatever theme the vault is running. No hard-coded colors. */
 
 .stenographer-modal {
-  min-width: 32rem;
+  width: 40rem;
+  max-width: 90vw;
 }
 
 .stenographer-url-input {
@@ -19,21 +20,4 @@
   color: var(--text-muted);
   font-size: var(--font-ui-small);
   line-height: 1.4;
-}
-
-.stenographer-settings-section {
-  margin-bottom: 1rem;
-  padding: 0.25rem 0;
-  border-bottom: 1px solid var(--background-modifier-border);
-}
-
-.stenographer-settings-summary {
-  cursor: pointer;
-  padding: 0.35rem 0;
-  color: var(--text-normal);
-  font-weight: 600;
-}
-
-.stenographer-settings-warning {
-  color: var(--text-error);
 }

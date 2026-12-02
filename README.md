@@ -1,6 +1,6 @@
 # Stenographer
 
-**Turn a YouTube, TikTok, or podcast link into a fully-frontmattered note with a timestamped transcript — without leaving your vault.**
+**Turn a YouTube, TikTok, or podcast link into a note with full frontmatter and a timestamped transcript.**
 
 Paste a link. Get a note. The video's title, channel, publish date, duration, and thumbnail land in YAML frontmatter; the words land in the body as a timestamped, speaker-aware transcript. Spoken content becomes searchable, linkable, quotable material in your vault instead of a URL you'll never open again.
 
@@ -18,19 +18,19 @@ The best thinking in a lot of fields is now spoken, not written — a two-hour p
 
 Stenographer closes that gap in one command. The transcript lands **in your vault**, in **your** folder structure, under **your** frontmatter conventions — not in a SaaS silo you rent access to. Once it's a note, every tool you already use on notes works on it: backlinks, search, tags, dataview, your own plugins.
 
-And because the transcript is written as a Lossless Flavored Markdown `:::transcript` block, the exact same file reads cleanly as plain markdown in any editor *and* hydrates into an interactive, timestamp-linked player when published through an Astro Knots site. One artifact, two lives.
+The transcript is written as a `:::transcript` block that reads cleanly as plain Markdown in any editor. Clickable timestamps on published sites are [planned, not built yet](https://github.com/lossless-group/lfm/blob/development/context-v/specs/Maintain-Transcript-Blocks-and-Dialog-Embeds.md).
 
 ## What's new?
 
-This is **v0.1.0** — the first working cut.
+**0.2.0: transcripts come back in your language.** A YouTube video can carry captions in twenty languages, and Stenographer used to take whichever came first. An English video could arrive in Bengali. Now it asks for the language Obsidian is set to, or the ones you list in settings, and tells you if none of them exist.
 
-- **Two commands.** `Generate transcript from URL` opens an empty modal for a pasted URL. `Generate transcript from the URL under the cursor` reads the link out of your selection, or just the line the cursor is on, and prefills it.
-- **Two engines, routed automatically.** Platform links go to Supadata; direct audio files go to AssemblyAI when a key is present, for speaker-by-speaker diarization.
-- **The modal tells you which engine will run** — and why — *before* you spend an API credit.
-- **Frontmatter that matches your vault.** A YouTube link writes `youtube_url`, Apple Podcasts writes `apple_podcasts_url`, SoundCloud writes `soundcloud_url` — because that's how a vault refers to its sources. Every field name is configurable.
-- **Your tag namespace stays yours.** Provider tags are SEO keywords chosen by an uploader, so they're off by default. So is the description blockquote, which on YouTube is usually a wall of sponsor links.
-- **Backlinks that carry both halves.** Optionally writes a line into the note you triggered from holding the wikilink to the new transcript *and* the original source URL, so the provenance survives.
-- **Long recordings handled.** Videos over ~20 minutes come back as an async job; Stenographer polls it, reports elapsed time in the status notice, and gives up on a configurable timeout instead of hanging forever.
+Also in this version:
+
+- **The settings show up in Obsidian's settings search.** This needs Obsidian 1.13 or later.
+- **Recordings in any language work with AssemblyAI.** The language is detected instead of assumed to be English.
+- **Clear messages when something fails,** including when a video has no captions.
+
+Full notes: [changelog/releases/0.2.0.md](changelog/releases/0.2.0.md)
 
 ## How it works
 
@@ -38,8 +38,9 @@ Install a key, then paste a link.
 
 1. **Add an API key.** Settings → Stenographer. A **Supadata** key is the one to add first — it's the only engine that ingests a YouTube page directly, so it covers YouTube, TikTok, Instagram, X, and Facebook. An **AssemblyAI** key is optional and adds speaker labels for podcast MP3s and raw audio URLs.
 2. **Run a command** from the palette, or click the ribbon icon.
-3. **Choose a mode.** `native` reuses captions the platform already has — fastest and cheapest. `generate` always runs fresh AI transcription, which is what you want for a video with no captions. `auto` tries native and falls back.
-4. **Get a note** in your transcript folder, opened for you.
+3. **Choose a mode.** *Existing captions only* is fastest and cheapest. *Always transcribe* makes a fresh transcript. The default uses captions if there are any and transcribes if not.
+4. **Choose a language,** if you want one other than your usual. Type `es`, or `es, en` to try several in order. English is always tried last. When you choose *Always transcribe*, you get the language spoken in the video.
+5. **Get a note** in your transcript folder, opened for you.
 
 The result looks like this:
 
@@ -89,6 +90,7 @@ src/modals/StenographerModal.ts  the single configuration surface
 src/services/pipeline.ts         URL → metadata → transcript → note
 src/services/supadataService.ts  platform engine (sync 200 / async 202 + polling)
 src/services/assemblyAiService.ts diarization engine (submit + poll)
+src/utils/languages.ts           which caption track to ask for
 src/transcript/lfm.ts            :::transcript rendering, segment grouping
 src/utils/urls.ts                platform detection + engine routing
 src/utils/filename.ts            slugs, date prefixes, collision policy
@@ -104,12 +106,22 @@ Named in the spec, not in this cut:
 - **Playlists and channels** — select some or all items, process in parallel.
 - **The `intelligence:` frontmatter block** — hooks, sentiment, topics, summary.
 
-## Provider keys
+## Accounts, cost, and network use
 
-You bring your own. Keys are stored in the plugin's local settings and sent only to the provider they belong to:
+Stenographer needs an account and API key with at least one of these services. Both have free tiers; heavier use is paid, and you pay the service directly.
 
-- **Supadata** — https://supadata.ai/ — sent as the `x-api-key` header
-- **AssemblyAI** — https://www.assemblyai.com/ — sent raw in the `authorization` header
+| Service | What it's for | What it receives |
+|---|---|---|
+| [Supadata](https://supadata.ai/) | Captions, transcripts, and details for video links | The link, your language choice, and your key |
+| [AssemblyAI](https://www.assemblyai.com/) (optional) | Transcripts of audio files, with speaker labels | The link, your language choice, and your key |
+
+Requests go out only when you run a transcription. When a Supadata key is set, it also looks up the title and other details for audio links that AssemblyAI transcribes. The plugin sends nothing else from your vault and has no telemetry. Your keys are saved as plain text in the plugin's `data.json`, so leave that file out of anything you share.
+
+On Supadata, existing captions cost 1 credit and a new transcript costs 2 credits a minute. Stenographer makes a second 1-credit request when the first answer is in the wrong language and a better one exists.
+
+## License
+
+[The Unlicense](LICENSE)
 
 ---
 

@@ -10,7 +10,7 @@ export interface StenographerSettings {
     /** 'auto' routes by URL shape; an explicit engine forces one backend. */
     defaultEngine: 'auto' | EngineId;
     defaultMode: SupadataMode;
-    /** ISO 639-1 code, or '' for the provider's default language. */
+    /** Comma-separated language codes, best first. '' follows Obsidian's language. */
     defaultLang: string;
     diarize: boolean;
     jobTimeoutSeconds: number;

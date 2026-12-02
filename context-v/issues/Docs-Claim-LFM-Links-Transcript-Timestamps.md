@@ -2,8 +2,8 @@
 title: "Docs Claim LFM Links Transcript Timestamps, but It Doesn't Yet"
 lede: "The README and a code comment say a :::transcript block becomes a timestamp-linked player on Astro Knots sites. No LFM release or site does that today."
 date_created: 2026-11-22
-date_modified: 2026-11-22
-status: Open
+date_modified: 2026-12-02
+status: Resolved
 site_uuid: da2454bf-586d-4885-adc1-c5f36949d1dd
 hex_code: gum4r4
 authors:
@@ -15,6 +15,8 @@ type: Issues
 ---
 
 # Docs Claim LFM Links Transcript Timestamps, but It Doesn't Yet
+
+**Resolved 2026-12-02 in 0.2.0:** the README, the code comment, and the same claim in the settings tab were reworded. Restore the stronger wording when the LFM spec ships.
 
 ## The problem
 

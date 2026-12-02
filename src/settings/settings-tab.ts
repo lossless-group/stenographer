@@ -1,9 +1,33 @@
 // stenographer/src/settings/settings-tab.ts
 
-import { App, PluginSettingTab, Setting } from 'obsidian';
+import { PluginSettingTab, type App, type SettingDefinition, type SettingDefinitionItem } from 'obsidian';
 import type StenographerPlugin from '../../main';
-import type { StenographerSettings } from './settings';
+import { DEFAULT_SETTINGS, type StenographerSettings } from './settings';
 
+type SettingKey = keyof StenographerSettings;
+
+function isSettingKey(key: string): key is SettingKey {
+    return Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key);
+}
+
+/** Frontmatter keys written into each note. An emptied one falls back to its default. */
+const FIELD_ROWS: ReadonlyArray<readonly [name: string, desc: string, key: SettingKey]> = [
+    ['Title field', 'Video or episode title.', 'titleFieldName'],
+    ['Source field', 'Holds the link when the site is not recognized, or when the toggle above is off.', 'sourceFieldName'],
+    ['Channel field', 'Channel, host, or uploader.', 'channelFieldName'],
+    ['Published field', 'Original publication date.', 'publishedFieldName'],
+    ['Duration field', 'Running time in seconds.', 'durationFieldName'],
+    ['Thumbnail field', 'Poster image URL.', 'thumbnailFieldName'],
+    ['Transcribed field', 'When the transcript was made.', 'transcribedDateFieldName'],
+    ['Engine field', 'Which service made it.', 'engineFieldName'],
+];
+
+const FIELD_KEYS = new Set<SettingKey>(FIELD_ROWS.map(([, , key]) => key));
+
+/**
+ * Declarative settings tab (Obsidian 1.13+). Obsidian renders these
+ * definitions and indexes every row for settings search.
+ */
 export class StenographerSettingTab extends PluginSettingTab {
     plugin: StenographerPlugin;
 
@@ -12,320 +36,174 @@ export class StenographerSettingTab extends PluginSettingTab {
         this.plugin = plugin;
     }
 
-    /**
-     * Collapsible <details> section, mirroring Metafetch's settings panel.
-     * Built with document.createElement because Obsidian's typed createEl
-     * overloads for 'details'/'summary' reject cls/attr options under
-     * exactOptionalPropertyTypes.
-     */
-    private createSection(title: string, opts: { open?: boolean } = {}): HTMLElement {
-        const details = document.createElement('details');
-        details.className = 'stenographer-settings-section';
-        if (opts.open !== false) details.setAttribute('open', '');
-
-        const summary = document.createElement('summary');
-        summary.textContent = title;
-        summary.className = 'stenographer-settings-summary';
-        details.appendChild(summary);
-
-        this.containerEl.appendChild(details);
-        return details;
+    getControlValue(key: string): unknown {
+        return isSettingKey(key) ? this.plugin.settings[key] : undefined;
     }
 
-    private note(parent: HTMLElement, text: string): void {
-        const el = parent.createEl('p', { text });
-        el.addClass('setting-item-description');
-    }
+    async setControlValue(key: string, value: unknown): Promise<void> {
+        if (!isSettingKey(key)) return;
+        const settings = this.plugin.settings as unknown as Record<SettingKey, unknown>;
+        const fallback = DEFAULT_SETTINGS[key];
 
-    display(): void {
-        const { containerEl } = this;
-        containerEl.empty();
-
-        containerEl.createEl('h2', { text: 'Stenographer Settings' });
-
-        // ============================================================
-        // Provider: Supadata (platform URLs)
-        // ============================================================
-        const supadata = this.createSection('Provider: Supadata — YouTube & social');
-        this.note(
-            supadata,
-            'Ingests a YouTube, TikTok, Instagram, X, or Facebook URL directly and returns ' +
-            'captions or an AI transcript. This is the only engine that accepts a platform ' +
-            'page URL, so it handles every YouTube link.',
-        );
-
-        new Setting(supadata)
-            .setName('Supadata API key')
-            .setDesc('Sent as the x-api-key header. Get one at https://supadata.ai/')
-            .addText(text => text
-                .setPlaceholder('Enter your API key')
-                .setValue(this.plugin.settings.supadataApiKey)
-                .onChange(async (value) => {
-                    this.plugin.settings.supadataApiKey = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(supadata)
-            .setName('Transcript mode')
-            .setDesc(
-                'native = only use captions the platform already has (fastest, cheapest). ' +
-                'generate = always run AI transcription. auto = native, falling back to generate.',
-            )
-            .addDropdown(dropdown => dropdown
-                .addOption('auto', 'auto')
-                .addOption('native', 'native')
-                .addOption('generate', 'generate')
-                .setValue(this.plugin.settings.defaultMode)
-                .onChange(async (value) => {
-                    this.plugin.settings.defaultMode = value as StenographerSettings['defaultMode'];
-                    await this.plugin.saveSettings();
-                }));
-
-        // ============================================================
-        // Provider: AssemblyAI (direct media URLs)
-        // ============================================================
-        const assembly = this.createSection('Provider: AssemblyAI — podcasts & raw audio');
-        this.note(
-            assembly,
-            'The only engine here that identifies speakers. It needs a direct, publicly ' +
-            'reachable media URL (an .mp3, .m4a, .wav …) — it cannot ingest a YouTube page. ' +
-            'Optional: leave the key empty and Supadata handles everything.',
-        );
-
-        new Setting(assembly)
-            .setName('AssemblyAI API key')
-            .setDesc('Sent raw in the authorization header (no Bearer prefix).')
-            .addText(text => text
-                .setPlaceholder('Optional — enables speaker diarization')
-                .setValue(this.plugin.settings.assemblyAiApiKey)
-                .onChange(async (value) => {
-                    this.plugin.settings.assemblyAiApiKey = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(assembly)
-            .setName('Identify speakers')
-            .setDesc('Request speaker diarization, and render "**A**:" style labels in the transcript.')
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.diarize)
-                .onChange(async (value) => {
-                    this.plugin.settings.diarize = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        // ============================================================
-        // Routing
-        // ============================================================
-        const routing = this.createSection('Routing');
-
-        new Setting(routing)
-            .setName('Default engine')
-            .setDesc(
-                'auto sends platform URLs to Supadata and direct media files to AssemblyAI ' +
-                'when its key is set. Forcing an engine overrides that.',
-            )
-            .addDropdown(dropdown => dropdown
-                .addOption('auto', 'auto (recommended)')
-                .addOption('supadata', 'always Supadata')
-                .addOption('assemblyai', 'always AssemblyAI')
-                .setValue(this.plugin.settings.defaultEngine)
-                .onChange(async (value) => {
-                    this.plugin.settings.defaultEngine = value as StenographerSettings['defaultEngine'];
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(routing)
-            .setName('Preferred language')
-            .setDesc('ISO 639-1 code, e.g. "en" or "es". Leave empty for the provider default.')
-            .addText(text => text
-                .setPlaceholder('en')
-                .setValue(this.plugin.settings.defaultLang)
-                .onChange(async (value) => {
-                    this.plugin.settings.defaultLang = value.trim();
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(routing)
-            .setName('Job timeout (seconds)')
-            .setDesc('How long to wait for a long recording before giving up. Multi-hour podcasts need more.')
-            .addSlider(slider => slider
-                .setLimits(60, 3600, 60)
-                .setDynamicTooltip()
-                .setValue(this.plugin.settings.jobTimeoutSeconds)
-                .onChange(async (value: number) => {
-                    this.plugin.settings.jobTimeoutSeconds = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        // ============================================================
-        // Note creation
-        // ============================================================
-        const notes = this.createSection('Note creation');
-
-        new Setting(notes)
-            .setName('Transcript folder')
-            .setDesc('Vault-relative folder for created notes. Created if missing.')
-            .addText(text => text
-                .setPlaceholder('Transcripts')
-                .setValue(this.plugin.settings.transcriptFolder)
-                .onChange(async (value) => {
-                    this.plugin.settings.transcriptFolder = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(notes)
-            .setName('Prefix filenames with the date')
-            .setDesc('Produces "2026-08-08 Video Title.md" instead of "Video Title.md".')
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.datePrefixFilenames)
-                .onChange(async (value) => {
-                    this.plugin.settings.datePrefixFilenames = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(notes)
-            .setName('Open the note when it is ready')
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.openAfterCreate)
-                .onChange(async (value) => {
-                    this.plugin.settings.openAfterCreate = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(notes)
-            .setName('Link back from the note you were in')
-            .setDesc(
-                'Writes a line into the originally-active note carrying BOTH the wikilink to ' +
-                'the new transcript and the original source URL, so neither reference is lost.',
-            )
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.linkBackFromActiveNote)
-                .onChange(async (value) => {
-                    this.plugin.settings.linkBackFromActiveNote = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        // ============================================================
-        // Transcript rendering
-        // ============================================================
-        const rendering = this.createSection('Transcript rendering', { open: false });
-        this.note(
-            rendering,
-            'Transcripts are written as an LFM ":::transcript" block with [HH:MM:SS] ' +
-            'timestamps, so Astro-Knots sites can hydrate them into an interactive player ' +
-            'while the note stays readable as plain markdown.',
-        );
-
-        new Setting(rendering)
-            .setName('Characters per line')
-            .setDesc(
-                'Caption tracks arrive as 2-5 word fragments. Adjacent fragments are merged up ' +
-                'to this length before a new timestamped line starts. A speaker change always ' +
-                'starts a new line regardless.',
-            )
-            .addSlider(slider => slider
-                .setLimits(80, 600, 20)
-                .setDynamicTooltip()
-                .setValue(this.plugin.settings.lineTargetChars)
-                .onChange(async (value: number) => {
-                    this.plugin.settings.lineTargetChars = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(rendering)
-            .setName('Show speaker labels')
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.includeSpeakers)
-                .onChange(async (value) => {
-                    this.plugin.settings.includeSpeakers = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        // ============================================================
-        // Frontmatter field names
-        // ============================================================
-        const fields = this.createSection('Frontmatter field names', { open: false });
-        this.note(fields, 'Keys written into the created note. Defaults follow the spec schema.');
-
-        new Setting(fields)
-            .setName('Write the provider\'s tags')
-            .setDesc(
-                'Off by default. Provider tags are SEO keywords chosen by the uploader, not ' +
-                'vocabulary from your vault — turning this on will mix them into a tag namespace ' +
-                'you curate by hand.',
-            )
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.includeProviderTags)
-                .onChange(async (value) => {
-                    this.plugin.settings.includeProviderTags = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(fields)
-            .setName('Include the provider\'s description')
-            .setDesc(
-                'Adds the video or episode description as a blockquote under the title. ' +
-                'On YouTube this is often a wall of sponsor links and timestamps.',
-            )
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.includeDescription)
-                .onChange(async (value) => {
-                    this.plugin.settings.includeDescription = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        new Setting(fields)
-            .setName('Platform-specific URL field')
-            .setDesc(
-                'Write the source URL as youtube_url, apple_podcasts_url, soundcloud_url, and so ' +
-                'on, based on the link. Unrecognized hosts fall back to the generic Source field ' +
-                'below. Turn this off to always use the generic field.',
-            )
-            .addToggle(toggle => toggle
-                .setValue(this.plugin.settings.platformSpecificUrlField)
-                .onChange(async (value) => {
-                    this.plugin.settings.platformSpecificUrlField = value;
-                    await this.plugin.saveSettings();
-                }));
-
-        const rows: Array<[label: string, desc: string, key: keyof StenographerSettings, placeholder: string]> = [
-            ['Title', 'Video or episode title', 'titleFieldName', 'title'],
-            ['Source', 'Fallback URL key, used when the host is unrecognized or the toggle above is off', 'sourceFieldName', 'source'],
-            ['Channel', 'Channel, host, or uploader', 'channelFieldName', 'channel'],
-            ['Published', 'Original publication date', 'publishedFieldName', 'date_published'],
-            ['Duration', 'Runtime in seconds', 'durationFieldName', 'duration_seconds'],
-            ['Thumbnail', 'Poster image URL', 'thumbnailFieldName', 'thumbnail'],
-            ['Transcribed', 'When Stenographer produced the transcript', 'transcribedDateFieldName', 'date_transcribed'],
-            ['Engine', 'Which backend produced it', 'engineFieldName', 'transcript_engine'],
-        ];
-
-        for (const [label, desc, key, placeholder] of rows) {
-            new Setting(fields)
-                .setName(`${label} field`)
-                .setDesc(desc)
-                .addText(text => text
-                    .setPlaceholder(placeholder)
-                    .setValue(this.plugin.settings[key] as string)
-                    .onChange(async (value) => {
-                        // Never persist an empty key — fall back to the default.
-                        (this.plugin.settings[key] as string) = value.trim() || placeholder;
-                        await this.plugin.saveSettings();
-                    }));
+        if (typeof fallback === 'number') {
+            if (typeof value !== 'number' || !Number.isFinite(value)) return;
+            settings[key] = value;
+        } else if (typeof fallback === 'boolean') {
+            settings[key] = value === true;
+        } else {
+            const text = typeof value === 'string' ? value.trim() : '';
+            settings[key] = FIELD_KEYS.has(key) && text === '' ? fallback : text;
         }
+        await this.plugin.saveSettings();
+        // The missing-key row depends on the keys; this keeps focus while typing.
+        if (key === 'supadataApiKey' || key === 'assemblyAiApiKey') this.refreshDomState();
+    }
 
-        // ============================================================
-        // Status
-        // ============================================================
-        const hasAny =
-            this.plugin.settings.supadataApiKey !== '' ||
-            this.plugin.settings.assemblyAiApiKey !== '';
-        const status = containerEl.createEl('div', {
-            text: hasAny
-                ? 'At least one provider key is configured.'
-                : 'No provider keys configured — Stenographer cannot transcribe anything yet. ' +
-                  'A Supadata key is the one to add first; it covers YouTube.',
-        });
-        status.addClass('setting-item-description');
-        if (!hasAny) status.addClass('stenographer-settings-warning');
+    getSettingDefinitions(): SettingDefinitionItem[] {
+        const fieldRows: SettingDefinition[] = FIELD_ROWS.map(([name, desc, key]) => ({
+            name,
+            desc,
+            control: { type: 'text', key, placeholder: DEFAULT_SETTINGS[key] as string },
+        }));
+
+        return [
+            {
+                name: 'No API key yet',
+                desc: 'Add a Supadata key to get started. It covers YouTube.',
+                visible: () =>
+                    this.plugin.settings.supadataApiKey === '' &&
+                    this.plugin.settings.assemblyAiApiKey === '',
+            },
+            {
+                name: 'Preferred languages',
+                desc: 'Caption languages to look for, best first, such as "en" or "es, en". Leave empty to use the language Obsidian is set to.',
+                control: { type: 'text', key: 'defaultLang', placeholder: 'Same as Obsidian' },
+            },
+            {
+                type: 'group',
+                heading: 'Supadata: YouTube and social video',
+                items: [
+                    {
+                        name: 'Supadata API key',
+                        desc: 'Reads YouTube, TikTok, Instagram, X, and Facebook links. Get a key at https://supadata.ai/',
+                        control: { type: 'text', key: 'supadataApiKey', placeholder: 'Enter your API key' },
+                    },
+                    {
+                        name: 'Transcript mode',
+                        desc: 'Existing captions cost 1 Supadata credit. A new transcript costs 2 credits a minute.',
+                        control: {
+                            type: 'dropdown',
+                            key: 'defaultMode',
+                            options: {
+                                auto: 'Captions if there are any, otherwise transcribe',
+                                native: 'Existing captions only',
+                                generate: 'Always transcribe',
+                            },
+                        },
+                    },
+                ],
+            },
+            {
+                type: 'group',
+                heading: 'AssemblyAI: podcasts and audio files',
+                items: [
+                    {
+                        name: 'AssemblyAI API key',
+                        desc: 'Optional. Labels who is speaking, but needs a direct link to an audio file. Get a key at https://www.assemblyai.com/',
+                        control: { type: 'text', key: 'assemblyAiApiKey', placeholder: 'Optional' },
+                    },
+                    {
+                        name: 'Identify speakers',
+                        desc: 'Ask AssemblyAI to work out who is speaking.',
+                        control: { type: 'toggle', key: 'diarize' },
+                    },
+                ],
+            },
+            {
+                type: 'group',
+                heading: 'Routing',
+                items: [
+                    {
+                        name: 'Default engine',
+                        desc: 'Choosing by link type sends video pages to Supadata, and audio files to AssemblyAI when it has a key.',
+                        control: {
+                            type: 'dropdown',
+                            key: 'defaultEngine',
+                            options: {
+                                auto: 'Choose by link type',
+                                supadata: 'Always Supadata',
+                                assemblyai: 'Always AssemblyAI',
+                            },
+                        },
+                    },
+                    {
+                        name: 'Time limit in seconds',
+                        desc: 'How long to wait for a long recording. Podcasts of several hours need more.',
+                        control: { type: 'slider', key: 'jobTimeoutSeconds', min: 60, max: 3600, step: 60 },
+                    },
+                ],
+            },
+            {
+                type: 'group',
+                heading: 'New notes',
+                items: [
+                    {
+                        name: 'Transcript folder',
+                        desc: 'Where new notes go. Created if it is missing.',
+                        control: { type: 'folder', key: 'transcriptFolder', placeholder: DEFAULT_SETTINGS.transcriptFolder },
+                    },
+                    {
+                        name: 'Start filenames with the date',
+                        control: { type: 'toggle', key: 'datePrefixFilenames' },
+                    },
+                    {
+                        name: 'Open the note when it is ready',
+                        control: { type: 'toggle', key: 'openAfterCreate' },
+                    },
+                    {
+                        name: 'Link back from the note you were in',
+                        desc: 'Adds a line at the end of that note with a link to the transcript and the original URL.',
+                        control: { type: 'toggle', key: 'linkBackFromActiveNote' },
+                    },
+                    {
+                        name: 'Include the description',
+                        desc: 'Adds the video or episode description under the title. On YouTube this is often a wall of sponsor links.',
+                        control: { type: 'toggle', key: 'includeDescription' },
+                    },
+                ],
+            },
+            {
+                type: 'group',
+                heading: 'Transcript text',
+                items: [
+                    {
+                        name: 'Characters per line',
+                        desc: 'Captions arrive a few words at a time, and are joined into lines of about this length. A new speaker always starts a new line.',
+                        control: { type: 'slider', key: 'lineTargetChars', min: 80, max: 600, step: 20 },
+                    },
+                    {
+                        name: 'Show speaker labels',
+                        control: { type: 'toggle', key: 'includeSpeakers' },
+                    },
+                ],
+            },
+            {
+                type: 'group',
+                heading: 'Frontmatter',
+                items: [
+                    {
+                        name: 'Name the link by its site',
+                        desc: 'Write the link as youtube_url, soundcloud_url, and so on.',
+                        control: { type: 'toggle', key: 'platformSpecificUrlField' },
+                    },
+                    {
+                        name: 'Include the uploader\'s tags',
+                        desc: 'Off by default, because these are search keywords rather than your own tags.',
+                        control: { type: 'toggle', key: 'includeProviderTags' },
+                    },
+                    ...fieldRows,
+                ],
+            },
+        ];
     }
 }

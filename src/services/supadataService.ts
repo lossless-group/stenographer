@@ -12,6 +12,8 @@
 // Auth is the `x-api-key` header. Videos over ~20 minutes return 202.
 
 import { requestUrl } from 'obsidian';
+import { pickLanguage, sameLanguage } from '../utils/languages';
+import { parseJson } from '../utils/json';
 import {
     StenographerError,
     type SourceMetadata,
@@ -68,7 +70,7 @@ async function get(
         throw: false,
     });
 
-    return { status: response.status, body: response.json };
+    return { status: response.status, body: parseJson(response.text) };
 }
 
 /** Map a non-2xx status onto a coded error with a message worth showing a user. */
@@ -175,7 +177,8 @@ function toResult(body: unknown): TranscriptResult {
 }
 
 export interface SupadataTranscriptOptions {
-    lang: string | null;
+    /** Languages to try, best first. */
+    langs: readonly string[];
     mode: SupadataMode;
     /** Give up on a pending job after this many ms. */
     timeoutMs: number;
@@ -192,12 +195,43 @@ export async function fetchTranscript(
     apiKey: string,
     options: SupadataTranscriptOptions,
 ): Promise<TranscriptResult> {
+    const first = await requestTranscript(url, apiKey, options, options.langs[0] ?? null);
+
+    // `generate` ignores language: it transcribes whatever is spoken.
+    if (options.mode === 'generate' || first.lang === null) return first;
+
+    // A video without our first choice comes back in its first-listed track,
+    // not its best one. If it lists a better track, ask for that by name.
+    const best = pickLanguage(options.langs, [...first.availableLangs, first.lang]);
+    if (best === null || sameLanguage(best, first.lang)) return first;
+
+    options.onProgress?.('fetching captions in your language…');
+    try {
+        // `native`, so this second request can never turn into a paid generation.
+        const second = await requestTranscript(url, apiKey, { ...options, mode: 'native' }, best);
+        const hasText = second.segments.length > 0 || (second.plainText ?? '') !== '';
+        if (!hasText || second.lang === null || !sameLanguage(second.lang, best)) return first;
+        return { ...second, availableLangs: [...new Set([...first.availableLangs, ...second.availableLangs])] };
+    } catch (error) {
+        // The first transcript is already paid for; a wrong-language one beats none.
+        console.error('Stenographer: second caption request failed', error);
+        return first;
+    }
+}
+
+/** One request, through to a finished transcript. */
+async function requestTranscript(
+    url: string,
+    apiKey: string,
+    options: SupadataTranscriptOptions,
+    lang: string | null,
+): Promise<TranscriptResult> {
     const params: Record<string, string> = {
         url,
         text: 'false', // timestamped chunks — the whole point of an LFM transcript
         mode: options.mode,
     };
-    if (options.lang !== null) params.lang = options.lang;
+    if (lang !== null) params.lang = lang;
 
     const { status, body } = await get('/transcript', params, apiKey);
 
@@ -215,7 +249,8 @@ export async function fetchTranscript(
         return pollJob(jobId, apiKey, options);
     }
 
-    if (status < 200 || status >= 300) raiseForStatus(status, body, 'transcript');
+    // 206 is how Supadata says "no transcript", so it isn't a success here.
+    if (status === 206 || status < 200 || status >= 300) raiseForStatus(status, body, 'transcript');
 
     return toResult(body);
 }
@@ -229,10 +264,12 @@ async function pollJob(
     let elapsedSeconds = 0;
 
     while (Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL_MS));
+        await new Promise(resolve => window.setTimeout(resolve, POLL_INTERVAL_MS));
         elapsedSeconds += POLL_INTERVAL_MS / 1000;
 
         const { status, body } = await get(`/transcript/${jobId}`, {}, apiKey);
+        // A busy moment shouldn't abandon a job that is already paid for.
+        if (status === 429 || status >= 500) continue;
         if (status < 200 || status >= 300) raiseForStatus(status, body, 'job polling');
 
         const data = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
