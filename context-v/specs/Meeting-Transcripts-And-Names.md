@@ -9,7 +9,7 @@ authors:
   - Michael Staton
 augmented_with:
   - Claude Code on Claude Opus 5.5
-at_semantic_version: 0.0.0.2
+at_semantic_version: 0.0.0.3
 status: Draft
 tags:
   - Specification
@@ -70,6 +70,21 @@ Sorted by name, they land together. The label can be changed in settings. The tr
 - **Who:** the meeting's title or its speakers, minus you.
 
 When a file arrives and a note with the same date is already there, offer to attach to it. A matching date alone is never enough to attach without asking.
+
+### Two styles in use
+
+| Where | Example |
+|---|---|
+| Notes in the vault | `2026-11-17 Call with Acme - Transcript.md` |
+| Files saved for a project | `2026-11-19_Team-Session_Transcript.vtt` |
+
+Both are date, then name, then label. When a file already follows either one, read all three parts from its name and keep its style. Otherwise use the vault style.
+
+### More than a transcript
+
+A Zoom sample came with a chat file named the same way: `_Transcript` and `_Chat`. Known labels are **Transcript, Chat, Summary** and **Notes**, and anyone can add more. All of them share the `meeting` value.
+
+An attendance list came too. It holds emails and phone numbers, so **Stenographer does not import it.**
 
 ### The links
 
@@ -159,6 +174,28 @@ Them: Great.
 
 Because some words are under the wrong name, the note says: *Speaker names came from Granola and may be wrong.*
 
+### Zoom, VTT file
+
+We have one real sample: 530 captions, 9,632 words, 8 speakers, just over an hour. A short test script read every caption. It looks like this (made-up names):
+
+```
+1
+00:00:00.000 --> 00:00:18.840
+Sam Lee: How was your trip?
+```
+
+| What we saw | What Stenographer does |
+|---|---|
+| Every caption starts with `Name:` and there are no `<v>` tags | Read the name, then drop it from the text |
+| Times on every caption, none out of order | Time bands work. There's no video link, so times aren't clickable |
+| No title or date inside the file | Read them from the file name, or ask |
+| 147 of 530 captions stop without end punctuation | Join one speaker's captions. That makes 193 turns |
+| Longest turn: 970 words | Break it into paragraphs at sentence ends |
+| A display name like `Sam Lee \| 17` | Keep it as the speaker. Clean it before using it in a file name or link |
+| Starts mid-conversation | Normal: recording began after people were talking. Don't call it incomplete |
+
+**The Zoom chat is a separate text file:** time, name, message. Offer to add it as its own note with the `Chat` label.
+
 ## On screen
 
 **Commands**
@@ -178,6 +215,7 @@ Because some words are under the wrong name, the note says: *Speaker names came 
 
 - [ ] A real export from each of the four services comes in with every word. Compare word counts.
 - [ ] The Granola sample comes in with all 5,431 words and 120 turns.
+- [ ] The Zoom sample comes in with all 530 captions, 9,632 words and 8 speakers.
 - [ ] Starting from a meeting note makes `{name} - Transcript` beside it, linked both ways.
 - [ ] A file imported three days late gets the day of the meeting.
 - [ ] Importing twice doesn't make a copy, and nothing is ever overwritten.
@@ -190,7 +228,7 @@ Writing the summary, finding action items, and signing in to any service. Automa
 
 ## What we haven't checked
 
-- **We have a sample from Granola only.** File details for the other four come from help pages and general knowledge. One real export from each must come before its code. One Granola sample may not show everything, either.
+- **We have one sample each from Granola and Zoom.** Meet, Teams and Webex details come from help pages and general knowledge. One real export from each must come before its code. One sample may not show everything, either.
 - Meet's download types come from a [third-party guide](https://scribbl.co/post/google-meet-recording-transcript).
 - Whether Word files can be read without adding a library, including on phones.
 
