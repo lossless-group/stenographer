@@ -124,7 +124,7 @@ All four let software read a finished transcript. None is as easy as pasting a k
 
 Each one needs a registered app and a sign-in flow, and some need the vendor's approval. A plugin can't keep an app secret, because users can read its code. So we'd either run a server, which breaks "each plugin stands alone", or ask users to register their own app.
 
-**Use file import for these.** Services that send a bot into the call are a separate product: [Recall.ai](https://www.nylas.com/blog/best-meeting-bot-apis/) lists about $0.65 an hour, and [Vexa](https://www.meetingbaas.com/en/blog/best-meeting-bot-apis) is open source and self-hosted. A bot also changes who is in the room.
+**Use file import for these**, with pasted text and a shared name for each meeting. The plan is in [[Meeting-Transcripts-And-Names]]. Services that send a bot into the call are a separate product: [Recall.ai](https://www.nylas.com/blog/best-meeting-bot-apis/) lists about $0.65 an hour, and [Vexa](https://www.meetingbaas.com/en/blog/best-meeting-bot-apis) is open source and self-hosted. A bot also changes who is in the room.
 
 ## 3. Follow channels and podcasts
 
@@ -207,7 +207,7 @@ Private recordings must never go to a paid service because the local one failed.
 ## Tentative direction
 
 - **0.3: readable notes.** Sentences, chapters, time bands, clickable times, clean links, "already in your vault".
-- **0.4: import.** Files first, then Granola, then Fathom. Keys move to secure storage.
+- **0.4: import.** Meeting transcripts first ([[Meeting-Transcripts-And-Names]]), then Granola, then Fathom. Keys move to secure storage.
 - **0.5: follow.** A list with a button. Automatic comes after limits work.
 - **Alongside:** the local engine, extended to Groq and OpenAI.
 
