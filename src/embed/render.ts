@@ -15,7 +15,7 @@ export async function renderEmbed(
     const block = parseBlock(source);
     const card = el.createDiv({ cls: 'stenographer-embed' });
     if (!/^https?:\/\//i.test(block.url)) {
-        card.createDiv({ text: 'Add a line such as "url: https://…" to this block.' });
+        card.createDiv({ text: 'This block needs a link to play.' });
         return;
     }
 

@@ -22,6 +22,8 @@ The transcript is written as a `:::transcript` block that reads cleanly as plain
 
 ## What's new?
 
+**0.3.3 and 0.3.2: ready for review.** Building the source gives the same `main.js` we release, and the newest Obsidian review rules pass.
+
 **0.3.1: who made it, and where you used it.**
 
 - **Channel links** for YouTube, and episode and show links for Apple Podcasts.
@@ -35,7 +37,7 @@ The transcript is written as a `:::transcript` block that reads cleanly as plain
 - **Players in your notes.** YouTube, Apple Podcasts, Spotify, SoundCloud, Vimeo, and direct audio or video files.
 - **Paragraphs you can read,** made of whole sentences.
 
-Full notes: [0.3.1](changelog/releases/0.3.1.md), [0.3.0](changelog/releases/0.3.0.md)
+Full notes: [0.3.3](changelog/releases/0.3.3.md), [0.3.2](changelog/releases/0.3.2.md), [0.3.1](changelog/releases/0.3.1.md), [0.3.0](changelog/releases/0.3.0.md)
 
 ## How it works
 
