@@ -162,8 +162,17 @@ export class StenographerSettingTab extends PluginSettingTab {
                     },
                     {
                         name: 'Link back from the note you were in',
-                        desc: 'Adds a line at the end of that note with a link to the transcript and the original URL.',
+                        desc: 'Adds a link to the transcript and the original URL at the end of that note.',
                         control: { type: 'toggle', key: 'linkBackFromActiveNote' },
+                    },
+                    {
+                        name: 'Style of that link',
+                        desc: 'A player shows only in Obsidian. Other apps and websites show it as code.',
+                        control: {
+                            type: 'dropdown',
+                            key: 'linkBackStyle',
+                            options: { line: 'A line of text', player: 'A player with a transcript link' },
+                        },
                     },
                     {
                         name: 'Include the description',

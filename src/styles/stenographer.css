@@ -42,3 +42,43 @@
   width: 22rem;
   max-width: 100%;
 }
+
+.stenographer-embed {
+  overflow: hidden;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.stenographer-embed iframe,
+.stenographer-embed-media {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+
+.stenographer-embed-video p {
+  margin: 0;
+}
+
+.stenographer-embed-video iframe,
+.stenographer-embed-wide {
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+
+.stenographer-embed-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0.75rem;
+  font-size: var(--font-ui-small);
+}
+
+.stenographer-embed-title {
+  font-weight: var(--font-semibold);
+}
+
+.stenographer-embed-by {
+  color: var(--text-muted);
+}

@@ -19,6 +19,7 @@ import { slugifyTitle, todayPrefix, uniquePath } from '../utils/filename';
 import { chooseEngine, detectPlatform, normalizeUrl, sourceUrlFieldName } from '../utils/urls';
 import { languageName, pickLanguage } from '../utils/languages';
 import { renderTranscriptBlock } from '../transcript/lfm';
+import { buildBlock } from '../embed/player';
 import * as supadata from './supadataService';
 import * as assemblyai from './assemblyAiService';
 
@@ -75,7 +76,7 @@ export async function runTranscription(
         const file = await writeNote(app, settings, url, metadata, transcript);
 
         if (settings.linkBackFromActiveNote && activeFile?.extension === 'md' && activeFile.path !== file.path) {
-            await appendBackLink(app, activeFile, file, url);
+            await appendBackLink(app, settings, activeFile, file, url, metadata);
         }
 
         if (settings.openAfterCreate) {
@@ -237,11 +238,20 @@ export async function ensureFolder(app: App, folder: string): Promise<void> {
  */
 async function appendBackLink(
     app: App,
+    settings: StenographerSettings,
     activeFile: TFile,
     transcriptFile: TFile,
     sourceUrl: string,
+    metadata: SourceMetadata | null,
 ): Promise<void> {
-    const line = `- Transcript: [[${transcriptFile.basename}]] — source: ${sourceUrl}`;
+    const line = settings.linkBackStyle === 'player'
+        ? `\n${buildBlock({
+            url: sourceUrl,
+            title: metadata?.title ?? null,
+            by: metadata?.authorName ?? null,
+            transcript: `[[${transcriptFile.basename}]]`,
+        })}`
+        : `- Transcript: [[${transcriptFile.basename}]] — source: ${sourceUrl}`;
     await app.vault.process(activeFile, existing => {
         if (existing.includes(`[[${transcriptFile.basename}]]`)) return existing;
         const separator = existing.endsWith('\n') ? '' : '\n';

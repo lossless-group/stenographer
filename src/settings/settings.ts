@@ -21,6 +21,8 @@ export interface StenographerSettings {
     openAfterCreate: boolean;
     /** Write a backlink + source URL into the note that was active on trigger. */
     linkBackFromActiveNote: boolean;
+    /** A line of text, or a player that also links to the transcript. */
+    linkBackStyle: 'line' | 'player';
 
     // --- Transcript rendering ---
     /** About how long a paragraph of whole sentences should be. */
@@ -73,6 +75,7 @@ export const DEFAULT_SETTINGS: StenographerSettings = {
     datePrefixFilenames: false,
     openAfterCreate: true,
     linkBackFromActiveNote: true,
+    linkBackStyle: 'line',
 
     paragraphChars: 400,
     includeSpeakers: true,

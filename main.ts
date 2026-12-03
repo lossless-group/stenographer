@@ -1,6 +1,9 @@
 import { Notice, Plugin, TFile, type Editor } from 'obsidian';
 import { MeetingModal } from './src/modals/MeetingModal';
 import { RenameCompanionsModal } from './src/modals/RenameCompanionsModal';
+import { EmbedModal } from './src/modals/EmbedModal';
+import { blockFor } from './src/embed/library';
+import { renderEmbed } from './src/embed/render';
 import { companionsOf } from './src/meeting/importMeeting';
 import { StenographerModal } from './src/modals/StenographerModal';
 import { StenographerSettingTab } from './src/settings/settings-tab';
@@ -25,6 +28,7 @@ export default class StenographerPlugin extends Plugin {
         this.addSettingTab(new StenographerSettingTab(this.app, this));
         this.registerCommands();
         this.registerMeetingEvents();
+        this.registerEmbeds();
     }
 
     async loadSettings(): Promise<void> {
@@ -68,6 +72,47 @@ export default class StenographerPlugin extends Plugin {
                 this.openModal(url);
             },
         });
+    }
+
+    private registerEmbeds(): void {
+        this.registerMarkdownCodeBlockProcessor('stenographer', (source, el, ctx) =>
+            renderEmbed(this.app, source, el, ctx));
+
+        this.addCommand({
+            id: 'embed-media',
+            name: 'Embed video or podcast',
+            editorCallback: (editor, ctx) => {
+                const notePath = ctx.file?.path ?? '';
+                const selection = editor.getSelection();
+                const line = editor.getCursor().line;
+                const found = firstUrlIn(selection !== '' ? selection : editor.getLine(line));
+                if (found !== null) {
+                    this.insertEmbed(editor, found, notePath);
+                    return;
+                }
+                new EmbedModal(this.app, this.settings, url => { this.insertEmbed(editor, url, notePath); }).open();
+            },
+        });
+    }
+
+    /**
+     * A link alone on its line becomes the player. Anything else on the line
+     * is left alone, and the player goes underneath.
+     */
+    private insertEmbed(editor: Editor, url: string, notePath: string): void {
+        const line = editor.getCursor('to').line;
+        const current = editor.getLine(line);
+        const block = blockFor(this.app, this.settings, url, notePath);
+        const alone = current.trim() === '' || current.replace(/^\s*!?(?:\[[^\]]*\]\(|<)?|[)>]?\s*$/g, '') === url;
+        const before = line > 0 && editor.getLine(line - 1).trim() !== '' && alone ? '\n' : '';
+        const after = line < editor.lastLine() && editor.getLine(line + 1).trim() === '' ? '\n' : '\n\n';
+
+        if (alone) {
+            editor.replaceRange(`${before}${block}${after.slice(1)}`, { line, ch: 0 }, { line, ch: current.length });
+        } else {
+            editor.replaceRange(`\n\n${block}${after.slice(1)}`, { line, ch: current.length });
+        }
+        editor.setCursor({ line: Math.min(editor.lastLine(), line + `${alone ? before : '\n\n'}${block}`.split('\n').length), ch: 0 });
     }
 
     /** Right-click on a caption file, and renames of a meeting note. */
