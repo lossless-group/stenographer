@@ -171,7 +171,7 @@ export class StenographerSettingTab extends PluginSettingTab {
                         control: {
                             type: 'dropdown',
                             key: 'linkBackStyle',
-                            options: { line: 'A line of text', player: 'A player with a transcript link' },
+                            options: { line: 'A line of text', player: 'A player with a source link' },
                         },
                     },
                     {

@@ -87,9 +87,9 @@ Run **Embed video or podcast**. Paste a link or pick a transcript, check the pre
 url: https://youtu.be/NnTvZWp5Q7o
 title: A talk worth quoting
 by: Some Channel
-transcript: [[A talk worth quoting]]
 start: 1:30
 ```
+Source: [[A talk worth quoting]]
 ````
 
 | Line | What it does |
@@ -97,8 +97,9 @@ start: 1:30
 | `url` | The video, podcast or recording. The only line you need |
 | `type` | `audio` or `video`, for a direct link that doesn't end in a file name |
 | `title`, `by` | The text under the player |
-| `transcript` | A link to the transcript note |
 | `start` | Where to begin: `90`, `1:30`, `1:02:03` or `1m30s`. Apple Podcasts and SoundCloud ignore it |
+
+The `Source` line sits below the block because Obsidian doesn't count links inside one. There, it shows up in backlinks and survives renames.
 
 ## Under the hood
 

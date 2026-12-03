@@ -149,7 +149,7 @@ export class EmbedModal extends Modal {
         }
         if (this.item !== null) {
             new Setting(form)
-                .setName('Link to the transcript')
+                .setName('Link to the source note')
                 .setDesc(this.item.file.basename)
                 .addToggle(toggle => toggle.setValue(this.linkTranscript).onChange(value => {
                     this.linkTranscript = value;
@@ -183,7 +183,8 @@ export class EmbedModal extends Modal {
         if (playerFor(this.block.url, 0, this.block.type) === null) {
             el.createDiv({ text: 'No player is available for this link. It will stay a link.', cls: 'stenographer-embed-by' });
         }
-        const source = this.text().split('\n').slice(1, -1).join('\n');
+        const [fence = ''] = this.text().split('\n```');
+        const source = fence.split('\n').slice(1).join('\n');
         void renderEmbed(this.app, source, el.createDiv(), {
             sourcePath: this.notePath,
             addChild: child => { parent.addChild(child); },

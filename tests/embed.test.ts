@@ -18,8 +18,10 @@ test('players', () => {
 
 test('block round trip', () => {
     const made = buildBlock({ url: 'https://youtu.be/NnTvZWp5Q7o', title: 'A: ```b\nc', by: 'D', transcript: '[[n]]' });
-    const body = made.split('\n').slice(1, -1).join('\n');
-    assert.deepEqual(parseBlock(body), { url: 'https://youtu.be/NnTvZWp5Q7o', type: null, title: 'A: b c', by: 'D', transcript: '[[n]]', start: 0 });
+    assert.match(made, /\n```\nSource: \[\[n\]\]$/);
+    const body = made.split('\n```')[0]?.split('\n').slice(1).join('\n') ?? '';
+    assert.deepEqual(parseBlock(body), { url: 'https://youtu.be/NnTvZWp5Q7o', type: null, title: 'A: b c', by: 'D', transcript: null, start: 0 });
+    assert.equal(parseBlock('url: https://a.co\ntranscript: [[n]]').transcript, '[[n]]');
     assert.equal(parseBlock('https://a.co/b.mp3\nstart: 1:02').start, 62);
     assert.equal(parseStart('nope'), 0);
     assert.equal(mediaKey('https://youtu.be/NnTvZWp5Q7o?is=1'), mediaKey('https://www.youtube.com/watch?v=NnTvZWp5Q7o&t=4'));

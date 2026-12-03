@@ -17,7 +17,7 @@ export interface EmbedBlock {
     title: string | null;
     by: string | null;
     type: MediaType | null;
-    /** A wikilink to the transcript note. */
+    /** A wikilink to the source note. */
     transcript: string | null;
     /** Seconds to start at. */
     start: number;
@@ -143,12 +143,17 @@ export function parseBlock(source: string): EmbedBlock {
 
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').replace(/`{3,}/g, '').trim();
 
+/**
+ * The block, then the source as a real wikilink below it. Obsidian ignores
+ * links inside code blocks: no backlink, and renames don't reach them.
+ */
 export function buildBlock(block: Pick<EmbedBlock, 'url' | 'title' | 'by' | 'transcript'> & { type?: MediaType | null; startText?: string | null }): string {
     const lines = ['```media', `url: ${oneLine(block.url)}`];
     if (block.type != null) lines.push(`type: ${block.type}`);
     if (block.title !== null) lines.push(`title: ${oneLine(block.title)}`);
     if (block.by !== null) lines.push(`by: ${oneLine(block.by)}`);
-    if (block.transcript !== null) lines.push(`transcript: ${oneLine(block.transcript)}`);
     if (block.startText != null) lines.push(`start: ${oneLine(block.startText)}`);
-    return [...lines, '```'].join('\n');
+    lines.push('```');
+    if (block.transcript !== null) lines.push(`Source: ${oneLine(block.transcript)}`);
+    return lines.join('\n');
 }
