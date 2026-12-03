@@ -34,8 +34,8 @@ test('Apple Podcasts episode', async () => {
     assert.match(asked, /id=163&country=gb/);
     assert.equal(audioUrl, 'https://a/b.mp3');
     const fm = buildFrontmatter({ ...DEFAULT_SETTINGS, podcastFeedFieldName: 'rss' }, apple, metadata, transcript, null);
-    assert.equal(fm.apple_podcasts_url, apple);
-    assert.equal(fm.url_apple_podcast, 'https://podcasts.apple.com/gb/podcast/x/id163');
+    assert.equal(fm.apple_podcast_url, apple);
+    assert.equal(fm.apple_podcast_channel_url, 'https://podcasts.apple.com/gb/podcast/x/id163');
     assert.deepEqual([fm.rss, fm.channel, fm.duration_seconds, fm.date_published], ['https://f/rss', 'Show', 2215, '2022-08-15']);
     await assert.rejects(applePodcastEpisode('https://podcasts.apple.com/gb/podcast/x/id163'), /one episode/);
     await assert.rejects(applePodcastEpisode(apple.replace('1000', '9')), /latest 200/);

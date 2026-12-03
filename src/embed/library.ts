@@ -23,7 +23,7 @@ export function library(app: App, settings: StenographerSettings): LibraryItem[]
         const isLink = (name: string): boolean => /^https?:/.test(text(fm[name]) ?? '');
         const named = [
             settings.youtubeUrlFieldName, settings.applePodcastEpisodeFieldName, settings.spotifyUrlFieldName,
-            settings.sourceFieldName, 'youtube_url', 'apple_podcasts_url', 'spotify_url',
+            settings.sourceFieldName, 'youtube_url', 'apple_podcast_url', 'apple_podcasts_url', 'spotify_url',
         ];
         // Older notes and other sites: any `…_url` that isn't about who made it.
         const skip = [

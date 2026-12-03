@@ -22,14 +22,20 @@ The transcript is written as a `:::transcript` block that reads cleanly as plain
 
 ## What's new?
 
+**0.3.1: who made it, and where you used it.**
+
+- **Channel links** for YouTube, and episode and show links for Apple Podcasts.
+- **Apple Podcasts episodes** can be transcribed from their link.
+- **Your property names,** set in settings.
+- **Embeds show up in backlinks.**
+
 **0.3.0: meetings, players and whole sentences.**
 
-- **Meeting transcripts.** Paste one from Granola, or open a file from Zoom. Stenographer finds the speakers, date and title, and shows you the result before saving.
-- **Names that match.** `2026-11-17 Call with Acme.md` gets `2026-11-17 Call with Acme - Transcript.md` beside it. Rename the first, and Stenographer offers to rename the second.
-- **Players in your notes.** Run *Embed video or podcast*, pick a transcript or paste a link, check the preview, and embed it. YouTube, Apple Podcasts, Spotify, SoundCloud, Vimeo, and direct audio or video files.
-- **Paragraphs you can read.** In our own notes, 91% of transcript lines stopped in the middle of a sentence. Paragraphs now hold whole sentences whenever the captions have punctuation.
+- **Meeting transcripts.** Paste one from Granola, or open a file from Zoom. It's saved beside your note about the meeting, with a matching name.
+- **Players in your notes.** YouTube, Apple Podcasts, Spotify, SoundCloud, Vimeo, and direct audio or video files.
+- **Paragraphs you can read,** made of whole sentences.
 
-Full notes: [changelog/releases/0.3.0.md](changelog/releases/0.3.0.md)
+Full notes: [0.3.1](changelog/releases/0.3.1.md), [0.3.0](changelog/releases/0.3.0.md)
 
 ## How it works
 
@@ -68,7 +74,7 @@ date_transcribed: "2026-08-08T19:04:11.000Z"
 
 ### Choose your property names
 
-Every property has a name you can change in settings, including the links: `youtube_url`, `youtube_channel_url`, `apple_podcasts_url` for an episode, and `url_apple_podcast` for its show. Empty a name and that property isn't written. Title, link and engine are always written.
+Every property has a name you can change in settings, including the links: `youtube_url`, `youtube_channel_url`, `apple_podcast_url` for an episode, and `apple_podcast_channel_url` for its show. Empty a name and that property isn't written. Title, link and engine are always written.
 
 An Apple Podcasts episode link works too. Stenographer asks Apple for the recording, so the episode must be among the show's latest 200.
 

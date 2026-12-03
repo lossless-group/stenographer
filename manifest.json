@@ -1,7 +1,7 @@
 {
 	"id": "stenographer",
 	"name": "Stenographer",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"minAppVersion": "1.13.0",
 	"description": "Turn videos, podcasts and meetings into searchable transcripts, and play them inside your notes.",
 	"author": "The Lossless Group",
