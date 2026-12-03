@@ -21,3 +21,24 @@
   font-size: var(--font-ui-small);
   line-height: 1.4;
 }
+
+.stenographer-paste {
+  width: 100%;
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.stenographer-hidden {
+  display: none;
+}
+
+.stenographer-preview {
+  margin: 0.5rem 0;
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+}
+
+.stenographer-modal .setting-item-control input[type="text"] {
+  width: 22rem;
+  max-width: 100%;
+}

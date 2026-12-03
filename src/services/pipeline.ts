@@ -175,7 +175,7 @@ async function writeNote(
     frontmatter[s.transcribedDateFieldName] = new Date().toISOString();
 
     const body = renderTranscriptBlock(transcript, {
-        targetChars: s.lineTargetChars,
+        targetChars: s.paragraphChars,
         includeSpeakers: s.includeSpeakers,
     });
 
@@ -209,7 +209,7 @@ async function writeNote(
  * catch is the third belt: a race or an unindexed case still shouldn't lose a
  * transcript that has already been paid for.
  */
-async function ensureFolder(app: App, folder: string): Promise<void> {
+export async function ensureFolder(app: App, folder: string): Promise<void> {
     const normalized = normalizePath(folder).replace(/^\/+|\/+$/g, '');
     if (normalized === '' || normalized === '.') return;
 

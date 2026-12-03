@@ -41,14 +41,19 @@ export function joinVaultPath(folder: string, basename: string): string {
  * The filesystem is checked as well as Obsidian's index, because the index
  * doesn't reliably list what's inside a symlinked folder.
  */
-export async function uniquePath(vault: Vault, folder: string, basename: string): Promise<string> {
+export async function uniquePath(
+    vault: Vault,
+    folder: string,
+    basename: string,
+    suffix: (n: number) => string = n => ` ${n}`,
+): Promise<string> {
     let candidate = joinVaultPath(folder, basename);
     let counter = 2;
     while (
         vault.getAbstractFileByPath(candidate) !== null ||
         await vault.adapter.exists(candidate)
     ) {
-        candidate = joinVaultPath(folder, `${basename} ${counter}`);
+        candidate = joinVaultPath(folder, `${basename}${suffix(counter)}`);
         counter += 1;
     }
     return candidate;

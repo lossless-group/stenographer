@@ -9,8 +9,8 @@ authors:
   - Michael Staton
 augmented_with:
   - Claude Code on Claude Opus 5.5
-at_semantic_version: 0.0.0.3
-status: Draft
+at_semantic_version: 0.0.0.4
+status: In-Review
 tags:
   - Specification
   - Transcription
@@ -95,9 +95,9 @@ type: "Meeting Transcript"
 meeting: "2026-11-17 Call with Acme"
 meeting_note: "[[2026-11-17 Call with Acme]]"
 date_occurred: 2026-11-17
-meeting_platform: "zoom"
 speakers: ["Jane Doe", "Sam Lee"]
-transcript_source: "file"
+transcript_source: "zoom"
+transcript_id: "…"       # spots the same text coming in twice
 publish: false
 ```
 
@@ -214,13 +214,15 @@ Sam Lee: How was your trip?
 ## Done when
 
 - [ ] A real export from each of the four services comes in with every word. Compare word counts.
-- [ ] The Granola sample comes in with all 5,431 words and 120 turns.
-- [ ] The Zoom sample comes in with all 530 captions, 9,632 words and 8 speakers.
+- [x] The Granola sample comes in with all 5,431 words and 120 turns.
+- [x] The Zoom sample comes in with all 530 captions, 9,632 words and 8 speakers.
 - [ ] Starting from a meeting note makes `{name} - Transcript` beside it, linked both ways.
 - [ ] A file imported three days late gets the day of the meeting.
 - [ ] Importing twice doesn't make a copy, and nothing is ever overwritten.
-- [ ] Every transcript has `publish: false`.
+- [x] Every transcript has `publish: false`.
 - [ ] It works in our vault's symlinked folders.
+
+Built and in testing: Granola paste, VTT, SRT, Zoom chat, plain text, naming, links, rename offer. Not built: Word files, watched folders.
 
 ## Not in this version
 

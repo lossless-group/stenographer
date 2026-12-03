@@ -12,7 +12,13 @@ export async function requestUrl(req: StubRequest): Promise<{ status: number; te
     return { status, text: typeof body === 'string' ? body : JSON.stringify(body) };
 }
 
+export const normalizePath = (p: string): string => p.replace(/\/+/g, "/").replace(/^\/|\/$/g, "") || "/";
 export class PluginSettingTab {
     constructor(public app: unknown, public plugin: unknown) {}
     refreshDomState(): void {}
+}
+
+export class Notice {
+    setMessage(): void {}
+    hide(): void {}
 }

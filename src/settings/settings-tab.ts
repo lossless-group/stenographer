@@ -177,13 +177,33 @@ export class StenographerSettingTab extends PluginSettingTab {
                 heading: 'Transcript text',
                 items: [
                     {
-                        name: 'Characters per line',
-                        desc: 'Captions arrive a few words at a time, and are joined into lines of about this length. A new speaker always starts a new line.',
-                        control: { type: 'slider', key: 'lineTargetChars', min: 80, max: 600, step: 20 },
+                        name: 'Characters per paragraph',
+                        desc: 'Captions are joined into whole sentences, in paragraphs of about this length. A new speaker always starts a new paragraph.',
+                        control: { type: 'slider', key: 'paragraphChars', min: 80, max: 1000, step: 20 },
                     },
                     {
                         name: 'Show speaker labels',
                         control: { type: 'toggle', key: 'includeSpeakers' },
+                    },
+                ],
+            },
+            {
+                type: 'group',
+                heading: 'Meetings',
+                items: [
+                    {
+                        name: 'Your name',
+                        desc: 'Replaces "Me" in transcripts pasted from Granola.',
+                        control: { type: 'text', key: 'yourName', placeholder: 'Me' },
+                    },
+                    {
+                        name: 'Meeting folder',
+                        desc: 'Used when you don\'t start from a note. Changes to the last folder you used.',
+                        control: { type: 'folder', key: 'meetingFolder', placeholder: DEFAULT_SETTINGS.meetingFolder },
+                    },
+                    {
+                        name: 'List speakers in frontmatter',
+                        control: { type: 'toggle', key: 'meetingSpeakersProperty' },
                     },
                 ],
             },

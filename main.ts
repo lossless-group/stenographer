@@ -1,4 +1,7 @@
-import { Notice, Plugin, type Editor } from 'obsidian';
+import { Notice, Plugin, TFile, type Editor } from 'obsidian';
+import { MeetingModal } from './src/modals/MeetingModal';
+import { RenameCompanionsModal } from './src/modals/RenameCompanionsModal';
+import { companionsOf } from './src/meeting/importMeeting';
 import { StenographerModal } from './src/modals/StenographerModal';
 import { StenographerSettingTab } from './src/settings/settings-tab';
 import { DEFAULT_SETTINGS, type StenographerSettings } from './src/settings/settings';
@@ -21,13 +24,18 @@ export default class StenographerPlugin extends Plugin {
 
         this.addSettingTab(new StenographerSettingTab(this.app, this));
         this.registerCommands();
+        this.registerMeetingEvents();
     }
 
     async loadSettings(): Promise<void> {
-        this.settings = {
-            ...DEFAULT_SETTINGS,
-            ...((await this.loadData()) as Partial<StenographerSettings> | null),
-        };
+        const saved = (await this.loadData()) as (Partial<StenographerSettings> & { lineTargetChars?: number }) | null;
+        this.settings = { ...DEFAULT_SETTINGS, ...saved };
+        // 0.2 counted characters per line. Keep a value someone chose; 220 was the default.
+        const old = saved?.lineTargetChars;
+        if (saved?.paragraphChars === undefined && old !== undefined && old !== 220) {
+            this.settings.paragraphChars = old;
+        }
+        delete (this.settings as { lineTargetChars?: number }).lineTargetChars;
     }
 
     async saveSettings(): Promise<void> {
@@ -60,6 +68,49 @@ export default class StenographerPlugin extends Plugin {
                 this.openModal(url);
             },
         });
+    }
+
+    /** Right-click on a caption file, and renames of a meeting note. */
+    private registerMeetingEvents(): void {
+        this.addCommand({
+            id: 'import-meeting-transcript',
+            name: 'Import meeting transcript',
+            callback: () => { new MeetingModal(this.app, this, null).open(); },
+        });
+
+        this.addCommand({
+            id: 'add-transcript-to-meeting-note',
+            name: 'Add transcript to this meeting note',
+            checkCallback: (checking: boolean) => {
+                const note = this.app.workspace.getActiveFile();
+                if (note?.extension !== 'md') return false;
+                if (!checking) new MeetingModal(this.app, this, note).open();
+                return true;
+            },
+        });
+
+        this.registerEvent(this.app.workspace.on('file-menu', (menu, file) => {
+            if (!(file instanceof TFile)) return;
+            if (['vtt', 'srt', 'txt'].includes(file.extension)) {
+                menu.addItem(item => item
+                    .setTitle('Import meeting transcript')
+                    .setIcon('captions')
+                    .onClick(() => { new MeetingModal(this.app, this, null, file).open(); }));
+            } else if (file.extension === 'md') {
+                menu.addItem(item => item
+                    .setTitle('Add meeting transcript')
+                    .setIcon('captions')
+                    .onClick(() => { new MeetingModal(this.app, this, file).open(); }));
+            }
+        }));
+
+        this.registerEvent(this.app.vault.on('rename', (file, oldPath) => {
+            if (!(file instanceof TFile) || file.extension !== 'md') return;
+            const oldName = oldPath.split('/').pop()?.replace(/\.md$/, '') ?? '';
+            if (oldName === file.basename) return;
+            const companions = companionsOf(this.app, file, oldName);
+            if (companions.length > 0) new RenameCompanionsModal(this.app, file, oldName, companions).open();
+        }));
     }
 
     private openModal(prefillUrl: string | null): void {

@@ -138,7 +138,7 @@ A channel could be a note, with its feed, folder and rules in the frontmatter. T
 
 ### The problem is the bill
 
-At [1 credit per request](https://supadata.ai/pricing), a captioned video costs 2 credits: one for its details, one for its text. Transcribing a video with no captions costs 2 credits a minute, so **an hour-long one costs 121**. The free plan has 100 a month and the $5 plan has 300.
+At [1 credit per request](https://supadata.ai/pricing), a captioned video costs 2 credits: one for its details, one for its text. Transcribing a video with no captions costs 2 credits a minute, so **an hour-long one costs 121**. The free plan has 100 a month. Basic has 300 for $60 a year, and Pro has 3,000 for $17 a month.
 
 So the rules come before the feature:
 

@@ -23,8 +23,17 @@ export interface StenographerSettings {
     linkBackFromActiveNote: boolean;
 
     // --- Transcript rendering ---
-    lineTargetChars: number;
+    /** About how long a paragraph of whole sentences should be. */
+    paragraphChars: number;
     includeSpeakers: boolean;
+
+    // --- Meetings ---
+    /** Replaces "Me" in pasted transcripts. */
+    yourName: string;
+    /** Where meetings go when not started from a note. Remembers the last one used. */
+    meetingFolder: string;
+    /** Write the list of speakers into frontmatter. */
+    meetingSpeakersProperty: boolean;
 
     // --- Frontmatter field names ---
     /**
@@ -65,8 +74,12 @@ export const DEFAULT_SETTINGS: StenographerSettings = {
     openAfterCreate: true,
     linkBackFromActiveNote: true,
 
-    lineTargetChars: 220,
+    paragraphChars: 400,
     includeSpeakers: true,
+
+    yourName: '',
+    meetingFolder: 'Meetings',
+    meetingSpeakersProperty: false,
 
     platformSpecificUrlField: true,
     includeProviderTags: false,
