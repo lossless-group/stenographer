@@ -41,7 +41,7 @@ export class StenographerModal extends Modal {
 
         new Setting(contentEl)
             .setName('URL')
-            .setDesc('A YouTube, TikTok, Instagram, X, or Facebook link, a podcast episode on Apple, or a direct audio file URL.')
+            .setDesc('A YouTube, TikTok, Instagram, X, or Facebook link, a podcast episode link, or a direct audio file URL.')
             .addText(text => {
                 text.setPlaceholder('Paste a link')
                     .setValue(this.url)
