@@ -29,3 +29,6 @@ styles.css
 
 # Compiled tests
 .test-build
+
+# Private samples and scratch
+context-v/extra/

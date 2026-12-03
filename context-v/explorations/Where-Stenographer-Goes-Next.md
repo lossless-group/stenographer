@@ -103,7 +103,7 @@ Drop a file on the window, or right-click one in the vault. If the folder is wat
 
 | Service | Access | Gives us | Watch out for |
 |---|---|---|---|
-| [Granola](https://docs.granola.ai/help-center/sharing/integrations/granola-api) | Key, Business or Enterprise plan | Summary, transcript with times, calendar details | In the documented example, speakers are only "microphone" (you) and "speaker" (everyone else). Lists only notes that have a summary. An admin can block transcripts |
+| [Granola](https://docs.granola.ai/help-center/sharing/integrations/granola-api) | Key, Business or Enterprise plan | Summary, transcript with times, calendar details | In the documented example, speakers are only "microphone" (you) and "speaker" (everyone else). A pasted copy from the app did include names. Lists only notes that have a summary. An admin can block transcripts |
 | [Fathom](https://developers.fathom.ai/faq) | Key, every plan | Transcript and summary | Keys belong to one person, so it sees only what they can see |
 | [Fireflies](https://docs.fireflies.ai/introduction) | Key | Transcript and participants | Which plans include it: not checked |
 | Read AI | Reported open beta | Meetings and transcripts | Unconfirmed |

@@ -9,7 +9,7 @@ authors:
   - Michael Staton
 augmented_with:
   - Claude Code on Claude Opus 5.5
-at_semantic_version: 0.0.0.1
+at_semantic_version: 0.0.0.2
 status: Draft
 tags:
   - Specification
@@ -116,7 +116,7 @@ Two separate things share similar names. Google's "Take notes for me" and Zoom's
 
 ### Ways in, in build order
 
-1. **Paste.** Copy from the Teams or Meet page and paste it in.
+1. **Paste.** Copy from Granola, or from the Teams or Meet page, and paste it in. Granola first, since we have a sample.
 2. **Open or drop a file:** VTT, SRT or plain text.
 3. **Word (`.docx`).** Teams and Meet both offer it.
 4. **Watch a folder.** You choose it. New files wait in a list and are never moved or deleted.
@@ -131,6 +131,33 @@ No bots join a call, and no audio or text leaves the computer.
 - **Check the whole file arrived.** Show the start, end, word count and speakers before saving. Warn when times jump backward or the file ends mid-line.
 - If some text can't be read, keep it as plain text. Never drop words.
 - Keep names as given, and let you fix one once for the whole file.
+
+### Granola, pasted
+
+We have one real sample: 5,431 words in 120 turns. A short test script matched every line. It looks like this (made-up names):
+
+```
+Meeting Title: 2026-11-17 Call with Acme
+Date: Nov 17, 2026
+Meeting participants: Jane Doe
+
+Transcript:
+Sam Lee: How was your
+Me: Good, thanks.
+Them: Great.
+```
+
+| What we saw | What Stenographer does |
+|---|---|
+| A title and a date at the top | Fill in the name and date. If the title already starts with the date, don't add it twice |
+| "Meeting participants" listed one person; four spoke | Build the speaker list from the turns instead |
+| `Me` is whoever took the notes | Ask for your name once and use it. Keep `Me` until you've set it |
+| `Them` on two turns, speaker unknown | Keep it as unknown. Never guess |
+| No times anywhere | No time bands or clickable times. Don't invent them |
+| 41 of 120 turns stop without end punctuation | Keep the turns as they are. Some breaks put one person's words under another's name, and we can't tell which for certain |
+| Longest turn: 830 words | Break it into paragraphs at sentence ends, with the name shown once |
+
+Because some words are under the wrong name, the note says: *Speaker names came from Granola and may be wrong.*
 
 ## On screen
 
@@ -150,6 +177,7 @@ No bots join a call, and no audio or text leaves the computer.
 ## Done when
 
 - [ ] A real export from each of the four services comes in with every word. Compare word counts.
+- [ ] The Granola sample comes in with all 5,431 words and 120 turns.
 - [ ] Starting from a meeting note makes `{name} - Transcript` beside it, linked both ways.
 - [ ] A file imported three days late gets the day of the meeting.
 - [ ] Importing twice doesn't make a copy, and nothing is ever overwritten.
@@ -158,11 +186,11 @@ No bots join a call, and no audio or text leaves the computer.
 
 ## Not in this version
 
-Writing the summary, finding action items, Zoom/Teams/Webex sign-in, Granola and Fathom. Those two reuse this naming when they arrive.
+Writing the summary, finding action items, and signing in to any service. Automatic sync from Granola and Fathom comes later and reuses this naming. Pasting from Granola **is** included.
 
 ## What we haven't checked
 
-- **We have no sample files.** File details above come from help pages and general knowledge. One real export per service must come before the code.
+- **We have a sample from Granola only.** File details for the other four come from help pages and general knowledge. One real export from each must come before its code. One Granola sample may not show everything, either.
 - Meet's download types come from a [third-party guide](https://scribbl.co/post/google-meet-recording-transcript).
 - Whether Word files can be read without adding a library, including on phones.
 
