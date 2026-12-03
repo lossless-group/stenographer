@@ -1,10 +1,9 @@
 // stenographer/src/embed/library.ts
 //
-// Finds the transcript note for a link, and writes the block for it.
+// Finds the notes that were transcribed from a link.
 
 import type { App, TFile } from 'obsidian';
 import type { StenographerSettings } from '../settings/settings';
-import { buildBlock, mediaKey } from './player';
 
 export interface LibraryItem {
     file: TFile;
@@ -29,14 +28,4 @@ export function library(app: App, settings: StenographerSettings): LibraryItem[]
         items.push({ file, url, title: text(fm[settings.titleFieldName]) ?? file.basename, by: text(fm[settings.channelFieldName]) });
     }
     return items.sort((a, b) => b.file.stat.mtime - a.file.stat.mtime);
-}
-
-export function blockFor(app: App, settings: StenographerSettings, url: string, notePath: string): string {
-    const item = library(app, settings).find(entry => mediaKey(entry.url) === mediaKey(url));
-    return buildBlock({
-        url,
-        title: item?.title ?? null,
-        by: item?.by ?? null,
-        transcript: item === undefined ? null : `[[${app.metadataCache.fileToLinktext(item.file, notePath)}]]`,
-    });
 }

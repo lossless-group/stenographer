@@ -10,7 +10,7 @@ export async function renderEmbed(
     app: App,
     source: string,
     el: HTMLElement,
-    ctx: MarkdownPostProcessorContext,
+    ctx: Pick<MarkdownPostProcessorContext, 'sourcePath' | 'addChild'>,
 ): Promise<void> {
     const block = parseBlock(source);
     const card = el.createDiv({ cls: 'stenographer-embed' });

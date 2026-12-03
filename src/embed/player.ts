@@ -122,10 +122,11 @@ export function parseBlock(source: string): EmbedBlock {
 
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').replace(/`{3,}/g, '').trim();
 
-export function buildBlock(block: Pick<EmbedBlock, 'url' | 'title' | 'by' | 'transcript'>): string {
+export function buildBlock(block: Pick<EmbedBlock, 'url' | 'title' | 'by' | 'transcript'> & { startText?: string | null }): string {
     const lines = ['```stenographer', `url: ${oneLine(block.url)}`];
     if (block.title !== null) lines.push(`title: ${oneLine(block.title)}`);
     if (block.by !== null) lines.push(`by: ${oneLine(block.by)}`);
     if (block.transcript !== null) lines.push(`transcript: ${oneLine(block.transcript)}`);
+    if (block.startText != null) lines.push(`start: ${oneLine(block.startText)}`);
     return [...lines, '```'].join('\n');
 }

@@ -82,3 +82,38 @@
 .stenographer-embed-by {
   color: var(--text-muted);
 }
+
+.stenographer-embed-search {
+  width: 100%;
+}
+
+.stenographer-embed-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 12rem;
+  margin: 0.5rem 0;
+  overflow-y: auto;
+}
+
+.stenographer-embed-list .stenographer-embed-row {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0 0.75rem;
+  height: auto;
+  padding: 0.4rem 0.6rem;
+  background: transparent;
+  box-shadow: none;
+  text-align: start;
+  white-space: normal;
+}
+
+.stenographer-embed-list .stenographer-embed-row:hover,
+.stenographer-embed-list .stenographer-embed-row.is-selected {
+  background: var(--background-modifier-hover);
+}
+
+.stenographer-embed-preview {
+  margin: 0.5rem 0;
+}

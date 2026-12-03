@@ -2,7 +2,6 @@ import { Notice, Plugin, TFile, type Editor } from 'obsidian';
 import { MeetingModal } from './src/modals/MeetingModal';
 import { RenameCompanionsModal } from './src/modals/RenameCompanionsModal';
 import { EmbedModal } from './src/modals/EmbedModal';
-import { blockFor } from './src/embed/library';
 import { renderEmbed } from './src/embed/render';
 import { companionsOf } from './src/meeting/importMeeting';
 import { StenographerModal } from './src/modals/StenographerModal';
@@ -86,11 +85,9 @@ export default class StenographerPlugin extends Plugin {
                 const selection = editor.getSelection();
                 const line = editor.getCursor().line;
                 const found = firstUrlIn(selection !== '' ? selection : editor.getLine(line));
-                if (found !== null) {
-                    this.insertEmbed(editor, found, notePath);
-                    return;
-                }
-                new EmbedModal(this.app, this.settings, url => { this.insertEmbed(editor, url, notePath); }).open();
+                new EmbedModal(this.app, this.settings, found, notePath, (block, url) => {
+                    this.insertEmbed(editor, block, url);
+                }).open();
             },
         });
     }
@@ -99,10 +96,9 @@ export default class StenographerPlugin extends Plugin {
      * A link alone on its line becomes the player. Anything else on the line
      * is left alone, and the player goes underneath.
      */
-    private insertEmbed(editor: Editor, url: string, notePath: string): void {
+    private insertEmbed(editor: Editor, block: string, url: string): void {
         const line = editor.getCursor('to').line;
         const current = editor.getLine(line);
-        const block = blockFor(this.app, this.settings, url, notePath);
         const alone = current.trim() === '' || current.replace(/^\s*!?(?:\[[^\]]*\]\(|<)?|[)>]?\s*$/g, '') === url;
         const before = line > 0 && editor.getLine(line - 1).trim() !== '' && alone ? '\n' : '';
         const after = line < editor.lastLine() && editor.getLine(line + 1).trim() === '' ? '\n' : '\n\n';
