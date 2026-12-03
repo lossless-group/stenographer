@@ -10,19 +10,35 @@ function isSettingKey(key: string): key is SettingKey {
     return Object.prototype.hasOwnProperty.call(DEFAULT_SETTINGS, key);
 }
 
-/** Frontmatter keys written into each note. An emptied one falls back to its default. */
-const FIELD_ROWS: ReadonlyArray<readonly [name: string, desc: string, key: SettingKey]> = [
-    ['Title field', 'Video or episode title.', 'titleFieldName'],
-    ['Source field', 'Holds the link when the site is not recognized, or when the toggle above is off.', 'sourceFieldName'],
-    ['Channel field', 'Channel, host, or uploader.', 'channelFieldName'],
-    ['Published field', 'Original publication date.', 'publishedFieldName'],
-    ['Duration field', 'Running time in seconds.', 'durationFieldName'],
-    ['Thumbnail field', 'Poster image URL.', 'thumbnailFieldName'],
-    ['Transcribed field', 'When the transcript was made.', 'transcribedDateFieldName'],
-    ['Engine field', 'Which service made it.', 'engineFieldName'],
+type FieldRow = readonly [name: string, desc: string, key: SettingKey];
+
+/** Frontmatter keys written into each note. An emptied one is not written, except the required ones. */
+const FIELD_ROWS: readonly FieldRow[] = [
+    ['Title', 'Video or episode title. Required.', 'titleFieldName'],
+    ['Link, other sites', 'Used when the site is not recognized, or when naming by site is off. Required.', 'sourceFieldName'],
+    ['Channel or show name', 'Who made it.', 'channelFieldName'],
+    ['Date published', '', 'publishedFieldName'],
+    ['Duration', 'Running time in seconds.', 'durationFieldName'],
+    ['Thumbnail', 'Link to the picture.', 'thumbnailFieldName'],
+    ['Platform', 'Such as youtube.', 'platformFieldName'],
+    ['Language', 'Such as en.', 'languageFieldName'],
+    ['Date transcribed', '', 'transcribedDateFieldName'],
+    ['Transcript engine', 'Which service made it. Required.', 'engineFieldName'],
+];
+const YOUTUBE_ROWS: readonly FieldRow[] = [
+    ['YouTube video link', '', 'youtubeUrlFieldName'],
+    ['YouTube channel link', '', 'youtubeChannelFieldName'],
+];
+const PODCAST_ROWS: readonly FieldRow[] = [
+    ['Apple Podcasts episode link', '', 'applePodcastEpisodeFieldName'],
+    ['Apple Podcasts show link', '', 'applePodcastShowFieldName'],
+    ['Podcast feed link', 'Off until you name it, such as podcast_rss_url.', 'podcastFeedFieldName'],
+    ['Spotify link', '', 'spotifyUrlFieldName'],
 ];
 
-const FIELD_KEYS = new Set<SettingKey>(FIELD_ROWS.map(([, , key]) => key));
+const FIELD_KEYS = new Set<SettingKey>([...FIELD_ROWS, ...YOUTUBE_ROWS, ...PODCAST_ROWS].map(([, , key]) => key));
+/** A note can't be found again without these. */
+const REQUIRED_KEYS = new Set<SettingKey>(['titleFieldName', 'sourceFieldName', 'engineFieldName']);
 
 /**
  * Declarative settings tab (Obsidian 1.13+). Obsidian renders these
@@ -51,8 +67,10 @@ export class StenographerSettingTab extends PluginSettingTab {
         } else if (typeof fallback === 'boolean') {
             settings[key] = value === true;
         } else {
-            const text = typeof value === 'string' ? value.trim() : '';
-            settings[key] = FIELD_KEYS.has(key) && text === '' ? fallback : text;
+            let text = typeof value === 'string' ? value.trim() : '';
+            // A property name can't hold a colon or a line break.
+            if (FIELD_KEYS.has(key)) text = text.replace(/[:\n\r#"']/g, '').trim();
+            settings[key] = REQUIRED_KEYS.has(key) && text === '' ? fallback : text;
         }
         await this.plugin.saveSettings();
         // The missing-key row depends on the keys; this keeps focus while typing.
@@ -60,10 +78,10 @@ export class StenographerSettingTab extends PluginSettingTab {
     }
 
     getSettingDefinitions(): SettingDefinitionItem[] {
-        const fieldRows: SettingDefinition[] = FIELD_ROWS.map(([name, desc, key]) => ({
+        const rows = (fields: readonly FieldRow[]): SettingDefinition[] => fields.map(([name, desc, key]) => ({
             name,
             desc,
-            control: { type: 'text', key, placeholder: DEFAULT_SETTINGS[key] as string },
+            control: { type: 'text', key, placeholder: REQUIRED_KEYS.has(key) ? DEFAULT_SETTINGS[key] as string : 'Not written' },
         }));
 
         return [
@@ -218,11 +236,11 @@ export class StenographerSettingTab extends PluginSettingTab {
             },
             {
                 type: 'group',
-                heading: 'Frontmatter',
+                heading: 'Property names',
                 items: [
                     {
                         name: 'Name the link by its site',
-                        desc: 'Write the link as youtube_url, soundcloud_url, and so on.',
+                        desc: 'Uses the names below for YouTube, Apple Podcasts, and Spotify. Other sites get soundcloud_url, vimeo_url, and so on.',
                         control: { type: 'toggle', key: 'platformSpecificUrlField' },
                     },
                     {
@@ -230,8 +248,18 @@ export class StenographerSettingTab extends PluginSettingTab {
                         desc: 'Off by default, because these are search keywords rather than your own tags.',
                         control: { type: 'toggle', key: 'includeProviderTags' },
                     },
-                    ...fieldRows,
+                    ...rows(FIELD_ROWS),
                 ],
+            },
+            {
+                type: 'group',
+                heading: 'Property names: YouTube',
+                items: rows(YOUTUBE_ROWS),
+            },
+            {
+                type: 'group',
+                heading: 'Property names: podcasts',
+                items: rows(PODCAST_ROWS),
             },
         ];
     }

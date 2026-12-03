@@ -16,10 +16,11 @@ import {
 import type { StenographerSettings } from '../settings/settings';
 import { formatFrontmatter } from '../utils/yamlFrontmatter';
 import { slugifyTitle, todayPrefix, uniquePath } from '../utils/filename';
-import { chooseEngine, detectPlatform, normalizeUrl, sourceUrlFieldName } from '../utils/urls';
+import { chooseEngine, detectPlatform, normalizeUrl, applePodcastIds, sourceUrlFieldName } from '../utils/urls';
 import { languageName, pickLanguage } from '../utils/languages';
 import { renderTranscriptBlock } from '../transcript/lfm';
-import { buildBlock } from '../embed/player';
+import { buildBlock, youtubeId } from '../embed/player';
+import { applePodcastEpisode, youtubeChannelUrl } from './channelService';
 import * as supadata from './supadataService';
 import * as assemblyai from './assemblyAiService';
 
@@ -56,13 +57,20 @@ export async function runTranscription(
         // Metadata first — it names the file, so a failure here is survivable
         // but the result is a less useful note. Only Supadata provides it.
         let metadata: SourceMetadata | null = null;
-        if (settings.supadataApiKey !== '') {
+        // What the engine is sent. Differs from `url` for a podcast episode.
+        let mediaUrl = url;
+        if (applePodcastIds(url) !== null) {
+            report('looking up the episode…');
+            const episode = await applePodcastEpisode(url);
+            metadata = episode.metadata;
+            mediaUrl = episode.audioUrl;
+        } else if (settings.supadataApiKey !== '') {
             report('fetching metadata…');
             metadata = await supadata.fetchMetadata(url, settings.supadataApiKey);
         }
 
         report('requesting transcript…');
-        const transcript = await fetchTranscript(settings, request, url, report);
+        const transcript = await fetchTranscript(settings, request, mediaUrl, report);
 
         if (transcript.segments.length === 0 && (transcript.plainText ?? '') === '') {
             throw new StenographerError(
@@ -72,8 +80,12 @@ export async function runTranscription(
             );
         }
 
+        const channelUrl = youtubeId(url) !== null && settings.youtubeChannelFieldName !== ''
+            ? await youtubeChannelUrl(url, metadata?.channelId ?? null)
+            : null;
+
         report('writing note…');
-        const file = await writeNote(app, settings, url, metadata, transcript);
+        const file = await writeNote(app, settings, url, metadata, transcript, channelUrl);
 
         if (settings.linkBackFromActiveNote && activeFile?.extension === 'md' && activeFile.path !== file.path) {
             await appendBackLink(app, settings, activeFile, file, url, metadata);
@@ -147,6 +159,56 @@ async function fetchTranscript(
     });
 }
 
+/**
+ * The property for the link. `youtube_url`-style names when the site is
+ * recognized and the setting is on, otherwise the generic one. One, not both:
+ * a note carrying the same link twice invites them to drift apart.
+ */
+function linkFieldName(settings: StenographerSettings, url: string): string {
+    const byDefault = settings.platformSpecificUrlField ? sourceUrlFieldName(url) : null;
+    const chosen: Record<string, string> = {
+        youtube_url: settings.youtubeUrlFieldName,
+        apple_podcasts_url: settings.applePodcastEpisodeFieldName,
+        spotify_url: settings.spotifyUrlFieldName,
+    };
+    const name = byDefault === null ? '' : chosen[byDefault] ?? byDefault;
+    return name === '' ? settings.sourceFieldName : name;
+}
+
+/** Every property of a transcript note, under the names chosen in settings. */
+export function buildFrontmatter(
+    settings: StenographerSettings,
+    url: string,
+    metadata: SourceMetadata | null,
+    transcript: TranscriptResult,
+    youtubeChannel: string | null,
+): Record<string, unknown> {
+    const s = settings;
+    const frontmatter: Record<string, unknown> = {};
+    // An empty name means "don't write it". The first value for a name wins.
+    const put = (name: string, value: unknown): void => {
+        if (name !== '' && value !== null && value !== undefined && !(name in frontmatter)) frontmatter[name] = value;
+    };
+
+    put(s.titleFieldName, metadata?.title ?? 'Untitled transcript');
+    put(linkFieldName(s, url), url);
+    put(s.channelFieldName, metadata?.authorName);
+    put(s.youtubeChannelFieldName, youtubeChannel);
+    if (metadata?.platform === 'apple_podcasts') {
+        put(s.applePodcastShowFieldName, metadata.channelUrl);
+        put(s.podcastFeedFieldName, metadata.feedUrl);
+    }
+    put(s.publishedFieldName, metadata?.createdAt?.slice(0, 10));
+    put(s.durationFieldName, metadata?.durationSeconds == null ? null : Math.round(metadata.durationSeconds));
+    put(s.thumbnailFieldName, metadata?.thumbnailUrl);
+    put(s.platformFieldName, metadata?.platform);
+    if (s.includeProviderTags && metadata?.tags.length) put('tags', metadata.tags);
+    put(s.languageFieldName, transcript.lang);
+    put(s.engineFieldName, transcript.engine);
+    put(s.transcribedDateFieldName, new Date().toISOString());
+    return frontmatter;
+}
+
 /** Build frontmatter + LFM body and create the note. */
 async function writeNote(
     app: App,
@@ -154,26 +216,10 @@ async function writeNote(
     url: string,
     metadata: SourceMetadata | null,
     transcript: TranscriptResult,
+    youtubeChannel: string | null,
 ): Promise<TFile> {
+    const frontmatter = buildFrontmatter(settings, url, metadata, transcript, youtubeChannel);
     const s = settings;
-    const frontmatter: Record<string, unknown> = {};
-
-    frontmatter[s.titleFieldName] = metadata?.title ?? 'Untitled transcript';
-
-    // `youtube_url` / `apple_podcasts_url` / … when the host is recognized and
-    // the setting is on; the configurable generic key otherwise. One key, not
-    // both — a note carrying the same URL twice invites them to drift apart.
-    const platformField = s.platformSpecificUrlField ? sourceUrlFieldName(url) : null;
-    frontmatter[platformField ?? s.sourceFieldName] = url;
-    if (metadata?.authorName != null) frontmatter[s.channelFieldName] = metadata.authorName;
-    if (metadata?.createdAt != null) frontmatter[s.publishedFieldName] = metadata.createdAt.slice(0, 10);
-    if (metadata?.durationSeconds != null) frontmatter[s.durationFieldName] = Math.round(metadata.durationSeconds);
-    if (metadata?.thumbnailUrl != null) frontmatter[s.thumbnailFieldName] = metadata.thumbnailUrl;
-    if (metadata?.platform != null) frontmatter.platform = metadata.platform;
-    if (s.includeProviderTags && metadata?.tags.length) frontmatter.tags = metadata.tags;
-    if (transcript.lang != null) frontmatter.language = transcript.lang;
-    frontmatter[s.engineFieldName] = transcript.engine;
-    frontmatter[s.transcribedDateFieldName] = new Date().toISOString();
 
     const body = renderTranscriptBlock(transcript, {
         targetChars: s.paragraphChars,

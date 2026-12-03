@@ -20,9 +20,18 @@ export function library(app: App, settings: StenographerSettings): LibraryItem[]
     for (const file of app.vault.getMarkdownFiles()) {
         const fm: Record<string, unknown> | undefined = app.metadataCache.getFileCache(file)?.frontmatter;
         if (fm === undefined || fm[settings.engineFieldName] === undefined) continue;
-        const key = fm[settings.sourceFieldName] !== undefined
-            ? settings.sourceFieldName
-            : Object.keys(fm).find(name => name.endsWith('_url') && /^https?:/.test(text(fm[name]) ?? ''));
+        const isLink = (name: string): boolean => /^https?:/.test(text(fm[name]) ?? '');
+        const named = [
+            settings.youtubeUrlFieldName, settings.applePodcastEpisodeFieldName, settings.spotifyUrlFieldName,
+            settings.sourceFieldName, 'youtube_url', 'apple_podcasts_url', 'spotify_url',
+        ];
+        // Older notes and other sites: any `…_url` that isn't about who made it.
+        const skip = [
+            settings.youtubeChannelFieldName, settings.applePodcastShowFieldName,
+            settings.podcastFeedFieldName, settings.thumbnailFieldName,
+        ];
+        const key = named.find(isLink) ?? Object.keys(fm).find(name =>
+            name.endsWith('_url') && !skip.includes(name) && !/channel|publisher|image|thumbnail|feed|rss/.test(name) && isLink(name));
         const url = key === undefined ? null : text(fm[key]);
         if (url === null) continue;
         items.push({ file, url, title: text(fm[settings.titleFieldName]) ?? file.basename, by: text(fm[settings.channelFieldName]) });

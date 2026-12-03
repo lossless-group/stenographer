@@ -138,6 +138,9 @@ export async function fetchMetadata(url: string, apiKey: string): Promise<Source
             thumbnailUrl: asString(media.thumbnailUrl),
             createdAt: asString(data.createdAt),
             tags: asStringArray(data.tags),
+            channelId: asString(((data.additionalData ?? {}) as Record<string, unknown>).channelId),
+            channelUrl: null,
+            feedUrl: null,
         };
     } catch (error) {
         console.error('Stenographer: Supadata metadata fetch failed', error);

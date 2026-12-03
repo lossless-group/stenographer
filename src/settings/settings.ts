@@ -57,6 +57,14 @@ export interface StenographerSettings {
     publishedFieldName: string;
     durationFieldName: string;
     thumbnailFieldName: string;
+    platformFieldName: string;
+    languageFieldName: string;
+    youtubeUrlFieldName: string;
+    youtubeChannelFieldName: string;
+    applePodcastEpisodeFieldName: string;
+    applePodcastShowFieldName: string;
+    podcastFeedFieldName: string;
+    spotifyUrlFieldName: string;
     transcribedDateFieldName: string;
     engineFieldName: string;
 }
@@ -93,6 +101,14 @@ export const DEFAULT_SETTINGS: StenographerSettings = {
     publishedFieldName: 'date_published',
     durationFieldName: 'duration_seconds',
     thumbnailFieldName: 'thumbnail',
+    platformFieldName: 'platform',
+    languageFieldName: 'language',
+    youtubeUrlFieldName: 'youtube_url',
+    youtubeChannelFieldName: 'youtube_channel_url',
+    applePodcastEpisodeFieldName: 'apple_podcasts_url',
+    applePodcastShowFieldName: 'url_apple_podcast',
+    podcastFeedFieldName: '',
+    spotifyUrlFieldName: 'spotify_url',
     transcribedDateFieldName: 'date_transcribed',
     engineFieldName: 'transcript_engine',
 };

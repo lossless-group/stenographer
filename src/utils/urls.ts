@@ -98,6 +98,20 @@ export function sourceUrlFieldName(raw: string): string | null {
     return null;
 }
 
+/** The show and episode ids in an Apple Podcasts link, or null for other links. */
+export function applePodcastIds(raw: string): { show: string; episode: string | null; country: string } | null {
+    const url = parse(raw);
+    if (url === null || !/^(?:embed\.)?podcasts\.apple\.com$/.test(url.hostname.toLowerCase())) return null;
+    const show = /\/id(\d+)/.exec(url.pathname)?.[1];
+    if (show === undefined) return null;
+    const episode = url.searchParams.get('i');
+    return {
+        show,
+        episode: episode !== null && /^\d+$/.test(episode) ? episode : null,
+        country: /^\/([a-z]{2})\//i.exec(url.pathname)?.[1]?.toLowerCase() ?? 'us',
+    };
+}
+
 /** True when the URL path ends in a recognized audio/video extension. */
 export function isDirectMediaUrl(raw: string): boolean {
     const url = parse(raw);
@@ -122,7 +136,8 @@ export function chooseEngine(
     keys: { supadata: boolean; assemblyai: boolean },
 ): EngineId | null {
     if (detectPlatform(raw) !== null) return keys.supadata ? 'supadata' : null;
-    if (isDirectMediaUrl(raw)) {
+    // An Apple Podcasts episode is looked up first, and its recording is sent.
+    if (isDirectMediaUrl(raw) || applePodcastIds(raw) !== null) {
         if (keys.assemblyai) return 'assemblyai';
         if (keys.supadata) return 'supadata';
         return null;

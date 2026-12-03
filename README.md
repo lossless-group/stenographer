@@ -48,6 +48,7 @@ The result looks like this:
 title: "How We Think About Distribution"
 youtube_url: "https://www.youtube.com/watch?v=…"
 channel: "Some Channel"
+youtube_channel_url: "https://www.youtube.com/@somechannel"
 date_published: "2026-04-02"
 duration_seconds: 3720
 transcript_engine: "supadata"
@@ -64,6 +65,12 @@ date_transcribed: "2026-08-08T19:04:11.000Z"
 [00:14] **B**: Say more about that.
 :::
 ```
+
+### Choose your property names
+
+Every property has a name you can change in settings, including the links: `youtube_url`, `youtube_channel_url`, `apple_podcasts_url` for an episode, and `url_apple_podcast` for its show. Empty a name and that property isn't written. Title, link and engine are always written.
+
+An Apple Podcasts episode link works too. Stenographer asks Apple for the recording, so the episode must be among the show's latest 200.
 
 ### Bring in a meeting
 
@@ -154,7 +161,7 @@ Stenographer needs an account and API key with at least one of these services. B
 | [Supadata](https://supadata.ai/) | Captions, transcripts, and details for video links | The link, your language choice, and your key |
 | [AssemblyAI](https://www.assemblyai.com/) (optional) | Transcripts of audio files, with speaker labels | The link, your language choice, and your key |
 
-Requests go out only when you run a transcription. When a Supadata key is set, it also looks up the title and other details for audio links that AssemblyAI transcribes. The plugin sends nothing else from your vault and has no telemetry.
+Requests go out only when you run a transcription. When a Supadata key is set, it also looks up the title and other details for audio links that AssemblyAI transcribes. For YouTube links it asks YouTube for the channel's address, and for Apple Podcasts links it asks Apple for the episode. Neither needs a key. The plugin sends nothing else from your vault and has no telemetry.
 
 **Meeting transcripts** are read on your computer and never sent anywhere. **Players** load from the site in the link (YouTube, through Obsidian's own embed; Apple, Spotify, SoundCloud, Vimeo, or the file's own site) when you open a note or a preview that contains one. Those sites can see that visit.
 

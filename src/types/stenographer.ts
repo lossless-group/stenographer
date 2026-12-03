@@ -59,6 +59,11 @@ export interface SourceMetadata {
     thumbnailUrl: string | null;
     createdAt: string | null;
     tags: string[];
+    channelId: string | null;
+    /** The YouTube channel's page, or the podcast's page on Apple. */
+    channelUrl: string | null;
+    /** A podcast's RSS feed. */
+    feedUrl: string | null;
 }
 
 /** What the modal hands to the transcription pipeline. */

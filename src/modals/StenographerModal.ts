@@ -3,7 +3,7 @@
 import { Modal, Notice, Setting, getLanguage, type App, type TFile } from 'obsidian';
 import type StenographerPlugin from '../../main';
 import type { EngineId, SupadataMode, TranscribeRequest } from '../types/stenographer';
-import { detectPlatform, isProbablyUrl } from '../utils/urls';
+import { applePodcastIds, detectPlatform, isProbablyUrl } from '../utils/urls';
 import { languageName, preferredLanguages } from '../utils/languages';
 import { resolveEngine, runTranscription } from '../services/pipeline';
 
@@ -41,7 +41,7 @@ export class StenographerModal extends Modal {
 
         new Setting(contentEl)
             .setName('URL')
-            .setDesc('A YouTube, TikTok, Instagram, X, or Facebook link — or a direct audio file URL.')
+            .setDesc('A YouTube, TikTok, Instagram, X, or Facebook link, a podcast episode on Apple, or a direct audio file URL.')
             .addText(text => {
                 text.setPlaceholder('Paste a link')
                     .setValue(this.url)
@@ -145,7 +145,12 @@ export class StenographerModal extends Modal {
             return;
         }
 
-        const source = platform === null ? 'direct media' : platform;
+        const podcast = applePodcastIds(this.url);
+        if (podcast?.episode === null) {
+            this.routingEl.setText('That link is for a whole show. Use a link to one episode.');
+            return;
+        }
+        const source = platform ?? (podcast !== null ? 'Apple Podcasts' : 'direct media');
         this.routingEl.setText(`${source} → ${resolved}`);
     }
 
