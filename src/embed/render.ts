@@ -1,6 +1,6 @@
 // stenographer/src/embed/render.ts
 //
-// Draws a ```stenographer block. Obsidian runs code block processors in both
+// Draws a ```media block. Obsidian runs code block processors in both
 // Reading view and Live Preview.
 
 import { MarkdownRenderChild, MarkdownRenderer, type App, type MarkdownPostProcessorContext } from 'obsidian';
@@ -21,7 +21,7 @@ export async function renderEmbed(
 
     const child = new MarkdownRenderChild(card);
     ctx.addChild(child);
-    const player = playerFor(block.url, block.start);
+    const player = playerFor(block.url, block.start, block.type);
 
     if (player?.kind === 'youtube') {
         // Obsidian's own YouTube embed, which keeps working when YouTube changes its rules.

@@ -1,9 +1,9 @@
 {
 	"id": "stenographer",
 	"name": "Stenographer",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"minAppVersion": "1.13.0",
-	"description": "Turn a YouTube, TikTok, or podcast link into a note with full frontmatter and a timestamped transcript.",
+	"description": "Turn videos, podcasts and meetings into searchable transcripts, and play them inside your notes.",
 	"author": "The Lossless Group",
 	"authorUrl": "https://lossless.group",
 	"fundingUrl": "https://coff.ee/losslessgroup",

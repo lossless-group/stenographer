@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBlock, mediaKey, parseBlock, parseStart, playerFor } from '../src/embed/player';
+import { buildBlock, mediaKey, needsType, parseBlock, parseStart, playerFor } from '../src/embed/player';
 
 test('players', () => {
     const id = 'NnTvZWp5Q7o';
@@ -19,8 +19,22 @@ test('players', () => {
 test('block round trip', () => {
     const made = buildBlock({ url: 'https://youtu.be/NnTvZWp5Q7o', title: 'A: ```b\nc', by: 'D', transcript: '[[n]]' });
     const body = made.split('\n').slice(1, -1).join('\n');
-    assert.deepEqual(parseBlock(body), { url: 'https://youtu.be/NnTvZWp5Q7o', title: 'A: b c', by: 'D', transcript: '[[n]]', start: 0 });
+    assert.deepEqual(parseBlock(body), { url: 'https://youtu.be/NnTvZWp5Q7o', type: null, title: 'A: b c', by: 'D', transcript: '[[n]]', start: 0 });
     assert.equal(parseBlock('https://a.co/b.mp3\nstart: 1:02').start, 62);
     assert.equal(parseStart('nope'), 0);
     assert.equal(mediaKey('https://youtu.be/NnTvZWp5Q7o?is=1'), mediaKey('https://www.youtube.com/watch?v=NnTvZWp5Q7o&t=4'));
+});
+
+test('type settles only what the link does not', () => {
+    const plain = 'https://example.com/4821/listen';
+    assert.equal(playerFor(plain), null);
+    assert.deepEqual(playerFor(plain, 62, 'audio'), { kind: 'audio', src: `${plain}#t=62` });
+    assert.equal(playerFor('https://youtu.be/NnTvZWp5Q7o', 0, 'audio')?.kind, 'youtube');
+    assert.equal(playerFor('https://a.co/b.mp3', 0, 'video')?.kind, 'audio');
+    assert.equal(playerFor('https://open.spotify.com/user/x', 0, 'audio'), null);
+    assert.equal(playerFor('javascript:alert(1)', 0, 'video'), null);
+    assert.deepEqual([plain, 'https://a.co/b.mp3', 'https://open.spotify.com/user/x', 'nope'].map(needsType), [true, false, false, false]);
+    assert.equal(parseBlock('url: https://a.co\ntype: Audio').type, 'audio');
+    assert.equal(parseBlock('url: https://a.co\ntype: podcast').type, null);
+    assert.match(buildBlock({ url: plain, type: 'audio', title: null, by: null, transcript: null }), /^```media\nurl: .*\ntype: audio\n```$/);
 });

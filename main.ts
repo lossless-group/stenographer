@@ -74,8 +74,16 @@ export default class StenographerPlugin extends Plugin {
     }
 
     private registerEmbeds(): void {
-        this.registerMarkdownCodeBlockProcessor('stenographer', (source, el, ctx) =>
-            renderEmbed(this.app, source, el, ctx));
+        // `media` is the block we write. `stenographer` always works, even if
+        // another plugin took `media` first, which makes registering it throw.
+        for (const language of ['stenographer', 'media']) {
+            try {
+                this.registerMarkdownCodeBlockProcessor(language, (source, el, ctx) =>
+                    renderEmbed(this.app, source, el, ctx));
+            } catch (error) {
+                console.warn(`Stenographer: another plugin already draws "${language}" blocks.`, error);
+            }
+        }
 
         this.addCommand({
             id: 'embed-media',

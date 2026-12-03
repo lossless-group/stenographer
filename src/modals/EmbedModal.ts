@@ -2,7 +2,7 @@
 
 import { Component, Modal, Setting, debounce, type App, type ButtonComponent } from 'obsidian';
 import { library, type LibraryItem } from '../embed/library';
-import { buildBlock, mediaKey, parseStart, playerFor, type EmbedBlock } from '../embed/player';
+import { buildBlock, mediaKey, needsType, parseStart, playerFor, type EmbedBlock, type MediaType } from '../embed/player';
 import { renderEmbed } from '../embed/render';
 import type { StenographerSettings } from '../settings/settings';
 import { firstUrlIn } from '../utils/urls';
@@ -10,7 +10,7 @@ import { firstUrlIn } from '../utils/urls';
 /** Choose a transcript or paste a link, check the player, then embed it. */
 export class EmbedModal extends Modal {
     private readonly items: LibraryItem[];
-    private block: EmbedBlock = { url: '', title: null, by: null, transcript: null, start: 0 };
+    private block: EmbedBlock = { url: '', type: null, title: null, by: null, transcript: null, start: 0 };
     private item: LibraryItem | null = null;
     private startText = '';
     private linkTranscript = true;
@@ -100,7 +100,7 @@ export class EmbedModal extends Modal {
 
     private pick(url: string, chosen: LibraryItem | null): void {
         this.item = chosen ?? this.items.find(item => mediaKey(item.url) === mediaKey(url)) ?? null;
-        this.block = { url, title: this.item?.title ?? null, by: this.item?.by ?? null, transcript: null, start: 0 };
+        this.block = { url, type: null, title: this.item?.title ?? null, by: this.item?.by ?? null, transcript: null, start: 0 };
         this.startText = '';
         this.linkTranscript = true;
         this.renderForm();
@@ -123,7 +123,21 @@ export class EmbedModal extends Modal {
         field('Title', 'title');
         field('By', 'by');
 
-        if (playerFor(this.block.url) !== null) {
+        if (needsType(this.block.url)) {
+            new Setting(form)
+                .setName('Type')
+                .setDesc('This link doesn\'t say what it is. Choose one only if it leads straight to a recording.')
+                .addDropdown(dropdown => dropdown
+                    .addOption('', 'Just a link')
+                    .addOption('audio', 'Audio')
+                    .addOption('video', 'Video')
+                    .setValue(this.block.type ?? '')
+                    .onChange(value => {
+                        this.block.type = value === '' ? null : value as MediaType;
+                        this.refresh();
+                    }));
+        }
+        if (playerFor(this.block.url) !== null || needsType(this.block.url)) {
             const start = new Setting(form).setName('Start at').setDesc('Such as 12:40. Empty starts at the beginning.');
             start.addText(text => text.setPlaceholder('0:00').onChange(value => {
                 this.startText = value.trim();
@@ -166,8 +180,8 @@ export class EmbedModal extends Modal {
         parent.load();
         this.preview = parent;
         el.empty();
-        if (playerFor(this.block.url) === null) {
-            el.createDiv({ text: 'No player is available for this site. It will be a link.', cls: 'stenographer-embed-by' });
+        if (playerFor(this.block.url, 0, this.block.type) === null) {
+            el.createDiv({ text: 'No player is available for this link. It will stay a link.', cls: 'stenographer-embed-by' });
         }
         const source = this.text().split('\n').slice(1, -1).join('\n');
         void renderEmbed(this.app, source, el.createDiv(), {

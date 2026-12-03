@@ -1,8 +1,8 @@
 # Stenographer
 
-**Turn a YouTube, TikTok, or podcast link into a note with full frontmatter and a timestamped transcript.**
+**Turn videos, podcasts and meetings into searchable transcripts, and play them inside your notes.**
 
-Paste a link. Get a note. The video's title, channel, publish date, duration, and thumbnail land in YAML frontmatter; the words land in the body as a timestamped, speaker-aware transcript. Spoken content becomes searchable, linkable, quotable material in your vault instead of a URL you'll never open again.
+Paste a link, or a meeting transcript. Get a note. The video's title, channel, publish date, duration, and thumbnail land in YAML frontmatter; the words land in the body as a timestamped, speaker-aware transcript. Spoken content becomes searchable, linkable, quotable material in your vault instead of a URL you'll never open again.
 
 ![Screenshot](https://ik.imagekit.io/xvpgfijuw/lossless-content-embeds/2026-08-08_Screenshot_Stenographer_9.05.49%E2%80%AFPM.png)
 
@@ -22,15 +22,14 @@ The transcript is written as a `:::transcript` block that reads cleanly as plain
 
 ## What's new?
 
-**0.2.0: transcripts come back in your language.** A YouTube video can carry captions in twenty languages, and Stenographer used to take whichever came first. An English video could arrive in Bengali. Now it asks for the language Obsidian is set to, or the ones you list in settings, and tells you if none of them exist.
+**0.3.0: meetings, players and whole sentences.**
 
-Also in this version:
+- **Meeting transcripts.** Paste one from Granola, or open a file from Zoom. Stenographer finds the speakers, date and title, and shows you the result before saving.
+- **Names that match.** `2026-11-17 Call with Acme.md` gets `2026-11-17 Call with Acme - Transcript.md` beside it. Rename the first, and Stenographer offers to rename the second.
+- **Players in your notes.** Run *Embed video or podcast*, pick a transcript or paste a link, check the preview, and embed it. YouTube, Apple Podcasts, Spotify, SoundCloud, Vimeo, and direct audio or video files.
+- **Paragraphs you can read.** In our own notes, 91% of transcript lines stopped in the middle of a sentence. Paragraphs now hold whole sentences whenever the captions have punctuation.
 
-- **The settings show up in Obsidian's settings search.** This needs Obsidian 1.13 or later.
-- **Recordings in any language work with AssemblyAI.** The language is detected instead of assumed to be English.
-- **Clear messages when something fails,** including when a video has no captions.
-
-Full notes: [changelog/releases/0.2.0.md](changelog/releases/0.2.0.md)
+Full notes: [changelog/releases/0.3.0.md](changelog/releases/0.3.0.md)
 
 ## How it works
 
@@ -66,13 +65,48 @@ date_transcribed: "2026-08-08T19:04:11.000Z"
 :::
 ```
 
+### Bring in a meeting
+
+1. Open your note about the meeting, and run **Add transcript to this meeting note**. No note yet? Run **Import meeting transcript**.
+2. Paste the transcript, or drop in a VTT, SRT or text file. Zoom's chat file works too.
+3. Check the date, the names and the preview, then save.
+
+```
+2026-11-17 Call with Acme.md                 ← your note, name unchanged
+2026-11-17 Call with Acme - Transcript.md    ← added beside it
+```
+
+Each note links to the other. Importing the same text again opens the first copy. Meeting transcripts always get `publish: false`.
+
+### Embed a video or podcast
+
+Run **Embed video or podcast**. Paste a link or pick a transcript, check the preview, and embed. This is the block it writes:
+
+````markdown
+```media
+url: https://youtu.be/NnTvZWp5Q7o
+title: A talk worth quoting
+by: Some Channel
+transcript: [[A talk worth quoting]]
+start: 1:30
+```
+````
+
+| Line | What it does |
+|---|---|
+| `url` | The video, podcast or recording. The only line you need |
+| `type` | `audio` or `video`, for a direct link that doesn't end in a file name |
+| `title`, `by` | The text under the player |
+| `transcript` | A link to the transcript note |
+| `start` | Where to begin: `90`, `1:30`, `1:02:03` or `1m30s`. Apple Podcasts and SoundCloud ignore it |
+
 ## Under the hood
 
 **Why two engines, and why this split.** AssemblyAI and Deepgram are excellent transcribers that require a *direct media URL* — they will not ingest a YouTube page. Getting a media URL out of YouTube means running `yt-dlp` somewhere, which means either shipping a Python dependency to every user or standing up a server. Stenographer v1 does neither. Supadata ingests the platform URL itself, so the plugin stays a plugin. AssemblyAI earns its place on the other side of the split: it's the only engine here that knows *who* is speaking, so direct audio links route to it when a key exists.
 
 The routing rule lives in exactly one place (`src/utils/urls.ts::chooseEngine`) and the modal renders its answer live, because "AssemblyAI can't take a YouTube link" is the kind of constraint that's invisible until it fails.
 
-**Caption fragments get merged.** YouTube caption tracks arrive as 2–5 word fragments. One timestamped line per fragment is an unreadable wall. Adjacent fragments merge up to a configurable character budget — but a **speaker change always starts a new line** regardless of length, because losing a diarization boundary to save a line break loses actual meaning.
+**Caption fragments become sentences.** Captions arrive as fragments that stop anywhere. Stenographer joins one speaker's captions and splits at the ends of sentences, up to a length you choose. A **speaker change always starts a new paragraph**. Captions with no punctuation are cut between words.
 
 **Nothing overwrites.** A transcript can represent minutes of paid API time. Filename collisions resolve by appending ` 2`, ` 3` — Obsidian's own convention — and never by clobbering.
 
@@ -86,12 +120,14 @@ The routing rule lives in exactly one place (`src/utils/urls.ts::chooseEngine`) 
 
 ```
 main.ts                          command + ribbon registration
-src/modals/StenographerModal.ts  the single configuration surface
+src/modals/                      transcribe, import a meeting, embed, rename
+src/meeting/                     read, name and save meeting transcripts
+src/embed/                       the `media` block and its players
 src/services/pipeline.ts         URL → metadata → transcript → note
 src/services/supadataService.ts  platform engine (sync 200 / async 202 + polling)
 src/services/assemblyAiService.ts diarization engine (submit + poll)
 src/utils/languages.ts           which caption track to ask for
-src/transcript/lfm.ts            :::transcript rendering, segment grouping
+src/transcript/lfm.ts            :::transcript rendering, whole-sentence paragraphs
 src/utils/urls.ts                platform detection + engine routing
 src/utils/filename.ts            slugs, date prefixes, collision policy
 src/settings/                    settings shape + settings tab
@@ -101,7 +137,9 @@ src/settings/                    settings shape + settings tab
 
 Named in the spec, not in this cut:
 
-- **Zoom recordings** — deferred to v2. Local Zoom files are a file-picker path rather than a URL path, and cloud recordings need OAuth.
+- **Chapters and time bands** as headings in long transcripts.
+- **Word files, and Teams, Meet and Webex** checked against real exports.
+- **Players on websites,** through LFM.
 - **Token-by-token streaming** into the note body as the transcript arrives.
 - **Playlists and channels** — select some or all items, process in parallel.
 - **The `intelligence:` frontmatter block** — hooks, sentiment, topics, summary.
@@ -115,7 +153,11 @@ Stenographer needs an account and API key with at least one of these services. B
 | [Supadata](https://supadata.ai/) | Captions, transcripts, and details for video links | The link, your language choice, and your key |
 | [AssemblyAI](https://www.assemblyai.com/) (optional) | Transcripts of audio files, with speaker labels | The link, your language choice, and your key |
 
-Requests go out only when you run a transcription. When a Supadata key is set, it also looks up the title and other details for audio links that AssemblyAI transcribes. The plugin sends nothing else from your vault and has no telemetry. Your keys are saved as plain text in the plugin's `data.json`, so leave that file out of anything you share.
+Requests go out only when you run a transcription. When a Supadata key is set, it also looks up the title and other details for audio links that AssemblyAI transcribes. The plugin sends nothing else from your vault and has no telemetry.
+
+**Meeting transcripts** are read on your computer and never sent anywhere. **Players** load from the site in the link (YouTube, through Obsidian's own embed; Apple, Spotify, SoundCloud, Vimeo, or the file's own site) when you open a note or a preview that contains one. Those sites can see that visit.
+
+ Your keys are saved as plain text in the plugin's `data.json`, so leave that file out of anything you share.
 
 On Supadata, existing captions cost 1 credit and a new transcript costs 2 credits a minute. Stenographer makes a second 1-credit request when the first answer is in the wrong language and a better one exists.
 

@@ -1,6 +1,6 @@
 // stenographer/src/embed/player.ts
 //
-// What to play for a link, and the text of a `stenographer` block.
+// What to play for a link, and the text of a `media` block.
 // No Obsidian imports, so it can be tested alone.
 
 export type Player =
@@ -9,15 +9,22 @@ export type Player =
     | { kind: 'audio'; src: string }
     | { kind: 'video'; src: string };
 
+/** Used only when the link doesn't say what it is. */
+export type MediaType = 'audio' | 'video';
+
 export interface EmbedBlock {
     url: string;
     title: string | null;
     by: string | null;
+    type: MediaType | null;
     /** A wikilink to the transcript note. */
     transcript: string | null;
     /** Seconds to start at. */
     start: number;
 }
+
+/** Pages on these sites are never a direct recording. */
+const KNOWN_HOSTS = ['youtube.com', 'youtube-nocookie.com', 'youtu.be', 'podcasts.apple.com', 'embed.podcasts.apple.com', 'open.spotify.com', 'soundcloud.com', 'vimeo.com', 'player.vimeo.com'];
 
 function webUrl(raw: string): URL | null {
     try {
@@ -50,8 +57,11 @@ export function parseStart(text: string): number {
     return units === null ? 0 : Number(units[1] ?? 0) * 3600 + Number(units[2] ?? 0) * 60 + Number(units[3] ?? 0);
 }
 
-/** Null when the site has no player we know of. */
-export function playerFor(raw: string, start = 0): Player | null {
+/**
+ * Null when the link has no player we know of. The link always wins; `type`
+ * only settles a direct link that doesn't end in a file name.
+ */
+export function playerFor(raw: string, start = 0, type: MediaType | null = null): Player | null {
     const url = webUrl(raw);
     if (url === null) return null;
     const host = hostOf(url);
@@ -81,10 +91,17 @@ export function playerFor(raw: string, start = 0): Player | null {
         const id = /\/(\d+)/.exec(url.pathname)?.[1];
         return id === undefined ? null : { kind: 'frame', src: `https://player.vimeo.com/video/${id}${from > 0 ? `#t=${from}s` : ''}`, height: null };
     }
+    if (KNOWN_HOSTS.includes(host)) return null;
     const at = from > 0 ? `#t=${from}` : '';
     if (/\.(?:mp3|m4a|wav|flac|ogg|opus|aac)$/i.test(url.pathname)) return { kind: 'audio', src: url.href.split('#')[0] + at };
     if (/\.(?:mp4|webm|mov|m4v)$/i.test(url.pathname)) return { kind: 'video', src: url.href.split('#')[0] + at };
-    return null;
+    return type === null ? null : { kind: type, src: url.href.split('#')[0] + at };
+}
+
+/** True when only `type` can decide, so it's worth asking. */
+export function needsType(raw: string): boolean {
+    const url = webUrl(raw);
+    return url !== null && playerFor(raw) === null && playerFor(raw, 0, 'audio') !== null;
 }
 
 /** Two links to the same thing get the same key. */
@@ -100,19 +117,23 @@ export function mediaKey(raw: string): string {
 }
 
 export function parseBlock(source: string): EmbedBlock {
-    const block: EmbedBlock = { url: '', title: null, by: null, transcript: null, start: 0 };
+    const block: EmbedBlock = { url: '', type: null, title: null, by: null, transcript: null, start: 0 };
     for (const line of source.split('\n')) {
         const bare = line.trim();
         if (/^https?:\/\//i.test(bare)) {
             block.url = bare;
             continue;
         }
-        const match = /^(url|title|by|transcript|start):\s*(.+)$/i.exec(bare);
+        const match = /^(url|type|title|by|transcript|start):\s*(.+)$/i.exec(bare);
         const value = match?.[2]?.trim();
         if (match === null || value === undefined) continue;
         const key = match[1]?.toLowerCase();
         if (key === 'start') block.start = parseStart(value);
         else if (key === 'url') block.url = value;
+        else if (key === 'type') {
+            const type = value.toLowerCase();
+            block.type = type === 'audio' || type === 'video' ? type : null;
+        }
         else if (key === 'title') block.title = value;
         else if (key === 'by') block.by = value;
         else if (key === 'transcript') block.transcript = value;
@@ -122,8 +143,9 @@ export function parseBlock(source: string): EmbedBlock {
 
 const oneLine = (text: string): string => text.replace(/\s+/g, ' ').replace(/`{3,}/g, '').trim();
 
-export function buildBlock(block: Pick<EmbedBlock, 'url' | 'title' | 'by' | 'transcript'> & { startText?: string | null }): string {
-    const lines = ['```stenographer', `url: ${oneLine(block.url)}`];
+export function buildBlock(block: Pick<EmbedBlock, 'url' | 'title' | 'by' | 'transcript'> & { type?: MediaType | null; startText?: string | null }): string {
+    const lines = ['```media', `url: ${oneLine(block.url)}`];
+    if (block.type != null) lines.push(`type: ${block.type}`);
     if (block.title !== null) lines.push(`title: ${oneLine(block.title)}`);
     if (block.by !== null) lines.push(`by: ${oneLine(block.by)}`);
     if (block.transcript !== null) lines.push(`transcript: ${oneLine(block.transcript)}`);

@@ -10,7 +10,7 @@ authors:
 augmented_with:
   - Claude Code on Claude Opus 5.5
 at_semantic_version: 0.0.0.4
-status: In-Review
+status: Implemented
 tags:
   - Specification
   - Transcription
@@ -216,13 +216,13 @@ Sam Lee: How was your trip?
 - [ ] A real export from each of the four services comes in with every word. Compare word counts.
 - [x] The Granola sample comes in with all 5,431 words and 120 turns.
 - [x] The Zoom sample comes in with all 530 captions, 9,632 words and 8 speakers.
-- [ ] Starting from a meeting note makes `{name} - Transcript` beside it, linked both ways.
+- [x] Starting from a meeting note makes `{name} - Transcript` beside it, linked both ways.
 - [ ] A file imported three days late gets the day of the meeting.
-- [ ] Importing twice doesn't make a copy, and nothing is ever overwritten.
+- [x] Importing twice doesn't make a copy, and nothing is ever overwritten.
 - [x] Every transcript has `publish: false`.
-- [ ] It works in our vault's symlinked folders.
+- [x] It works in our vault's symlinked folders.
 
-Built and in testing: Granola paste, VTT, SRT, Zoom chat, plain text, naming, links, rename offer. Not built: Word files, watched folders.
+Shipped in 0.3.0: Granola paste, VTT, SRT, Zoom chat, plain text, naming, links, rename offer. Not built: Word files, watched folders.
 
 ## Not in this version
 
